@@ -51,7 +51,7 @@
   }
   .btn:hover { background: rgba(48, 44, 50, .88); border-color: var(--gold); }
   .btn:active { transform: scale(.95); }
-  .btn:focus-visible, #langUI button:focus-visible, #timeSlider:focus-visible {
+  .btn:focus-visible, :is(#langUI, #gifSizes) button:focus-visible, #timeSlider:focus-visible {
     outline: 2px solid var(--gold); outline-offset: 2px;
   }
   .panel .btn { height: 32px; font-size: 13px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -92,12 +92,13 @@
   #timePlay:not(.paused) .play, #timePlay.paused .pause { display: none; }
 
   #langUI { top: 16px; right: 16px; gap: 2px; padding: 0 4px; }
-  #langUI button {
+  #gifSizes { display: inline-flex; gap: 2px; padding: 4px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 21px; }
+  :is(#langUI, #gifSizes) button {
     height: 32px; padding: 0 13px; border: none; border-radius: 16px; background: none; cursor: pointer;
     color: var(--cream); font-family: Georgia, serif; font-size: 13px; transition: background .2s;
   }
-  #langUI button:hover { background: rgba(230, 191, 85, .16); }
-  #langUI button[aria-pressed="true"] { background: var(--gold); color: #0b1026; }
+  :is(#langUI, #gifSizes) button:hover { background: rgba(230, 191, 85, .16); }
+  :is(#langUI, #gifSizes) button[aria-pressed="true"] { background: var(--gold); color: #0b1026; }
 
   #msgUI {
     bottom: 42px; left: 50%; transform: translateX(-50%); gap: 8px; height: 46px; border-radius: 23px;
@@ -186,6 +187,10 @@
 </div>
 <dialog id="gifDlg" aria-labelledby="gifTitle">
   <h2 id="gifTitle"></h2>
+  <div id="gifSizes" role="group" aria-label="GIF size">
+    <button type="button" data-size="large" aria-pressed="true">Large</button>
+    <button type="button" data-size="linkedin" aria-pressed="false">For LinkedIn</button>
+  </div>
   <canvas id="gifCanvas"></canvas>
   <img id="gifImg" alt="" hidden />
   <div id="gifBar"><i></i></div>
@@ -2480,6 +2485,9 @@ const banner = new THREE.Group();
     ['#focusBtn', 'title', 'show only the globe', 'pokaži samo kroglo'],
     ['#gifBtn span', 'textContent', 'Make GIF', 'Ustvari GIF'],
     ['#gifBtn', 'title', 'make an animated GIF with this message', 'ustvari animiran GIF s tem sporočilom'],
+    ['#gifSizes', 'aria-label', 'GIF size', 'Velikost GIF-a'],
+    ['#gifSizes [data-size=large]', 'textContent', 'Large', 'Velik'],
+    ['#gifSizes [data-size=linkedin]', 'textContent', 'For LinkedIn', 'Za LinkedIn'],
     ['#gifShare span', 'textContent', 'Share', 'Deli'],
     ['#gifSave span', 'textContent', 'Download', 'Prenesi'],
     ['#gifClose span', 'textContent', 'Close', 'Zapri'],
@@ -2580,7 +2588,13 @@ const banner = new THREE.Group();
 
   // ---- a GIF of your own: one turn of the globe through a whole day, made right here in the
   // browser. The message goes on the front of the banner, where the first frame shows it
-  const GIF = { w: 1200, h: 630, oversample: 2, frames: 72, delay: 100, hold: 1600, start: 20 };
+  const GIF_SIZES = {
+    large: { w: 1200, h: 630 },
+    // LinkedIn takes up to 36 152 320 pixels and, by some accounts, 5 MB: this fits even
+    // when the pixels of all the frames are added up
+    linkedin: { w: 960, h: 504 }
+  };
+  const GIF = { oversample: 2, frames: 72, delay: 100, hold: 1600, start: 20 };
   const GIF_TEXT = {
     en: { busy: 'Making your GIF…', wait: 'This can take up to a minute. Please keep this page open.',
       done: 'Your GIF is ready', size: mb => `${mb} MB`, fail: 'The GIF could not be made. Check your connection and try again.' },
@@ -2589,7 +2603,9 @@ const banner = new THREE.Group();
   };
   const $ = id => document.getElementById(id);
   const gifDlg = $('gifDlg'), gifBar = $('gifBar').firstElementChild;
+  const sizeBtns = [...document.querySelectorAll('#gifSizes button')];
   let gifUrl = null, gifFile = null;
+  let gifSize = 'large', gifJob = 0; // a newer job, or closing the window, makes the older one stop
 
   // turns pixels into palette numbers: a faint fixed dither smooths the night sky, and a
   // pixel that has barely changed since the last frame is left as it was (packs very small)
@@ -2628,10 +2644,11 @@ const banner = new THREE.Group();
     };
   }
 
-  async function makeGif() {
+  async function makeGif({ w, h }, stale) {
     const { GIFEncoder, quantize } =
       await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js');
-    const { w, h, frames } = GIF;
+    if (stale()) return null;
+    const { frames } = GIF;
     const cv = $('gifCanvas');
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingQuality = 'high';
@@ -2672,7 +2689,7 @@ const banner = new THREE.Group();
         const px = new Uint32Array(shoot(i / SAMPLES, 1, 0.001).buffer);
         for (let k = 0; k < perShot; k++) sample[i * perShot + k] = px[k * STEP];
         await breathe();
-        if (!gifDlg.open) return null;
+        if (stale()) return null;
       }
       const palette = quantize(new Uint8Array(sample.buffer), 255);
       const CLEAR = palette.length; // "same as the frame before", which packs very small
@@ -2687,7 +2704,7 @@ const banner = new THREE.Group();
         });
         gifBar.style.width = `${(i + 1) / frames * 100}%`;
         await breathe();
-        if (!gifDlg.open) return null;
+        if (stale()) return null;
       }
       gif.finish();
       return new Blob([gif.bytes()], { type: 'image/gif' });
@@ -2707,21 +2724,23 @@ const banner = new THREE.Group();
     gifUrl = gifFile = null;
     $('gifImg').removeAttribute('src');
   };
-  $('gifBtn').addEventListener('click', async () => {
-    if (sceneBusy) return; // a cancelled one is still winding down
-    const T = GIF_TEXT[lang];
+  async function startGif(size) {
+    const job = ++gifJob, stale = () => job !== gifJob;
+    const T = GIF_TEXT[lang], dim = GIF_SIZES[gifSize = size];
     clearGif();
-    $('gifCanvas').width = GIF.w; $('gifCanvas').height = GIF.h;
+    sizeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.size === size));
     $('gifCanvas').hidden = $('gifBar').hidden = false;
     $('gifImg').hidden = $('gifSave').hidden = $('gifShare').hidden = true;
     gifBar.style.width = '0';
     $('gifTitle').textContent = T.busy;
     $('gifNote').textContent = T.wait;
-    gifDlg.showModal();
+    while (sceneBusy) await new Promise(r => setTimeout(r, 30)); // the one before is winding down
+    if (stale()) return;
+    $('gifCanvas').width = dim.w; $('gifCanvas').height = dim.h;
     try {
-      const blob = await makeGif();
-      if (!blob || !gifDlg.open) return; // closed meanwhile
-      gifFile = new File([blob], 'snow-globe-2027.gif', { type: 'image/gif' });
+      const blob = await makeGif(dim, stale);
+      if (!blob || stale()) return;
+      gifFile = new File([blob], size === 'large' ? 'snow-globe-2027.gif' : 'snow-globe-2027-linkedin.gif', { type: 'image/gif' });
       gifUrl = URL.createObjectURL(blob);
       $('gifImg').src = gifUrl;
       $('gifImg').alt = message() || GREETINGS[lang];
@@ -2731,19 +2750,24 @@ const banner = new THREE.Group();
       $('gifImg').hidden = $('gifSave').hidden = false;
       $('gifShare').hidden = !(navigator.canShare && navigator.canShare({ files: [gifFile] }));
       $('gifTitle').textContent = T.done;
-      $('gifNote').textContent = T.size((blob.size / 1e6).toFixed(1));
+      $('gifNote').textContent = `${dim.w} × ${dim.h} · ${T.size((blob.size / 1e6).toFixed(1))}`;
     } catch (err) {
+      if (stale()) return;
       console.error(err);
       $('gifCanvas').hidden = $('gifBar').hidden = true;
       $('gifTitle').textContent = T.fail;
       $('gifNote').textContent = '';
     }
-  });
+  }
+  $('gifBtn').addEventListener('click', () => { gifDlg.showModal(); startGif(gifSize); });
+  sizeBtns.forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.size !== gifSize || !gifFile) startGif(b.dataset.size);
+  }));
   $('gifShare').addEventListener('click', () => {
     navigator.share({ files: [gifFile] }).catch(() => {}); // backing out of the share sheet is fine
   });
   $('gifClose').addEventListener('click', () => gifDlg.close());
-  gifDlg.addEventListener('close', clearGif);
+  gifDlg.addEventListener('close', () => { gifJob++; clearGif(); });
 }
 
 // ---------- the old timer jeep ----------
