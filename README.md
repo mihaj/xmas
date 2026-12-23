@@ -19,6 +19,8 @@ https://xmas.mihajakovac.com/?message=Happy%20holidays!
 
 Messages can be up to 140 characters. Without one, the greeting is on both sides. The message is part of the link, so anyone who has the link can read it.
 
+**Make GIF** turns the globe through a whole day with your message on the front of the banner, and gives you an animated GIF to download or share. It is made in your browser; nothing is uploaded.
+
 ## Controls
 
 | Action | What it does |

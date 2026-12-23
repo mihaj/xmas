@@ -101,7 +101,7 @@
 
   #msgUI {
     bottom: 42px; left: 50%; transform: translateX(-50%); gap: 8px; height: 46px; border-radius: 23px;
-    width: min(580px, calc(100vw - 24px)); padding: 0 7px 0 16px; transition: border-color .2s;
+    width: min(680px, calc(100vw - 24px)); padding: 0 7px 0 16px; transition: border-color .2s;
   }
   #msgUI:focus-within { border-color: var(--gold); }
   #msgInput {
@@ -110,6 +110,20 @@
   }
   #msgInput::placeholder { color: var(--cream); opacity: .6; }
   #copyBtn:not(.done) .check, #copyBtn.done .link { display: none; }
+  #gifDlg {
+    box-sizing: border-box; width: min(760px, calc(100vw - 24px)); padding: 20px; text-align: center;
+    color: var(--cream); font-family: Georgia, serif; font-size: 15px;
+    background: #10173a; border: 1px solid var(--line); border-radius: 22px;
+  }
+  #gifDlg::backdrop { background: rgba(6, 9, 24, .97); }
+  #gifDlg h2 { margin: 0 0 14px; font-size: 20px; font-weight: normal; }
+  #gifDlg canvas, #gifDlg img { display: block; width: 100%; height: auto; border-radius: 12px; }
+  #gifDlg [hidden] { display: none; }
+  #gifBar { height: 4px; margin-top: 14px; border-radius: 2px; background: rgba(230, 191, 85, .22); overflow: hidden; }
+  #gifBar i { display: block; width: 0; height: 100%; background: var(--gold); }
+  #gifNote { margin: 12px 0 16px; line-height: 1.4; }
+  #gifDlg .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  #gifDlg a.btn { text-decoration: none; }
   #credit {
     position: fixed; bottom: 14px; right: 16px; z-index: 10; white-space: nowrap;
     color: #cfe3ff; font-family: Georgia, serif; font-size: 12px; text-shadow: 0 0 8px #000;
@@ -157,7 +171,20 @@
     aria-label="Message on the back of the banner" placeholder="Message for the back of the banner…" />
   <button type="button" id="turnBtn" class="btn" title="turn the globe to the other side of the banner"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500v4.300h-4.300"/></svg><span>Turn</span></button>
   <button type="button" id="copyBtn" class="btn" title="copy a link to the globe with this message"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1.200 1.200M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200"/></svg><svg class="icon check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19.500 7"/></svg><span>Copy link</span></button>
+  <button type="button" id="gifBtn" class="btn" title="make an animated GIF with this message"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M8 5v14M16 5v14M3.500 9.700H8M3.500 14.300H8M16 9.700h4.500M16 14.300h4.500"/></svg><span>Make GIF</span></button>
 </div>
+<dialog id="gifDlg" aria-labelledby="gifTitle">
+  <h2 id="gifTitle"></h2>
+  <canvas id="gifCanvas"></canvas>
+  <img id="gifImg" alt="" hidden />
+  <div id="gifBar"><i></i></div>
+  <p id="gifNote" role="status"></p>
+  <div class="row">
+    <button type="button" id="gifShare" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500 12 3.500l4 4M6.500 11H5v9.500h14V11h-1.500"/></svg><span>Share</span></button>
+    <a id="gifSave" class="btn" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg><span>Download</span></a>
+    <button type="button" id="gifClose" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>Close</span></button>
+  </div>
+</dialog>
 <div id="hint">drag to orbit &nbsp;•&nbsp; scroll to zoom in where you point &nbsp;•&nbsp; double-click to fly closer &nbsp;•&nbsp; right-drag to pan</div>
 <div id="credit"><span id="creditBy">Created by</span> Miha Jakovac (<a href="mailto:miha@mjc.si">miha@mjc.si</a>) ·
   <a href="https://www.linkedin.com/in/mihajakovac/" target="_blank" rel="noopener">LinkedIn</a></div>
@@ -2438,6 +2465,11 @@ const banner = new THREE.Group();
     ['#turnBtn', 'title', 'turn the globe to the other side of the banner', 'obrni kroglo na drugo stran napisa'],
     ['#copyBtn span', 'textContent', 'Copy link', 'Kopiraj povezavo'],
     ['#copyBtn', 'title', 'copy a link to the globe with this message', 'kopiraj povezavo do krogle s tem sporočilom'],
+    ['#gifBtn span', 'textContent', 'Make GIF', 'Ustvari GIF'],
+    ['#gifBtn', 'title', 'make an animated GIF with this message', 'ustvari animiran GIF s tem sporočilom'],
+    ['#gifShare span', 'textContent', 'Share', 'Deli'],
+    ['#gifSave span', 'textContent', 'Download', 'Prenesi'],
+    ['#gifClose span', 'textContent', 'Close', 'Zapri'],
     ['#creditBy', 'textContent', 'Created by', 'Izdelava:'],
     ['#hint', 'textContent',
       'drag to orbit \u00a0•\u00a0 scroll to zoom in where you point \u00a0•\u00a0 double-click to fly closer \u00a0•\u00a0 right-drag to pan',
@@ -2504,6 +2536,139 @@ const banner = new THREE.Group();
       prompt(COPY_PROMPT[lang], messageUrl());
     }
   });
+
+  // ---- a GIF of your own: one turn of the globe through a whole day, made right here in the
+  // browser. The message goes on the front of the banner, where the first frame shows it
+  const GIF = { w: 720, h: 378, frames: 72, delay: 100, hold: 1600, start: 20 };
+  const GIF_TEXT = {
+    en: { busy: 'Making your GIF…', wait: 'This can take up to a minute. Please keep this page open.',
+      done: 'Your GIF is ready', size: mb => `${mb} MB`, fail: 'The GIF could not be made. Check your connection and try again.' },
+    sl: { busy: 'Ustvarjam GIF…', wait: 'To lahko traja do ene minute. Stran naj ostane odprta.',
+      done: 'GIF je pripravljen', size: mb => `${mb.replace('.', ',')} MB`, fail: 'GIF-a ni bilo mogoče ustvariti. Preveri povezavo in poskusi znova.' }
+  };
+  const $ = id => document.getElementById(id);
+  const gifDlg = $('gifDlg'), gifBar = $('gifBar').firstElementChild;
+  let gifUrl = null, gifFile = null;
+
+  async function makeGif() {
+    const { GIFEncoder, quantize, applyPalette } =
+      await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js');
+    const { w, h, frames } = GIF;
+    const cv = $('gifCanvas');
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    const breathe = () => new Promise(r => setTimeout(r)); // lets the progress show, and Close work
+
+    // borrow the scene, and hand it back as it was
+    const was = { pos: camera.position.clone(), tgt: controls.target.clone(), time: timeOfDay, lapse: timeLapse };
+    sceneBusy = true;
+    try {
+      camFly.t = 1; turnLeft = 0; timeLapse = false;
+      renderer.setPixelRatio(1);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      snowGeo.setDrawRange(0, 800); // lighter snowfall keeps the file small and the text clear
+      [message() || GREETINGS[lang], GREETINGS[lang]].forEach((text, i) => {
+        drawBanner(bannerFaces[i].ctx, text);
+        bannerFaces[i].tex.needsUpdate = true;
+      });
+
+      const shoot = (u, steps, dt) => {
+        timeOfDay = (GIF.start + 24 * u) % 24;
+        const turn = Math.PI * 2 * u - 0.7 * Math.sin(Math.PI * 2 * u); // slower while the message faces you
+        for (let k = 1; k <= steps; k++) {
+          controls.target.set(0, 5.5, 0);
+          camera.position.set(Math.sin(turn) * 15.4, 7.2, Math.cos(turn) * 15.4);
+          frame(dt, k === steps);
+        }
+        ctx.drawImage(renderer.domElement, 0, 0, w, h);
+        return ctx.getImageData(0, 0, w, h).data;
+      };
+
+      // one palette for the whole day, from a few moments spread over it
+      const SAMPLES = 9, STEP = 5;
+      const perShot = Math.ceil(w * h / STEP);
+      const sample = new Uint32Array(perShot * SAMPLES);
+      for (let i = 0; i < SAMPLES; i++) {
+        const px = new Uint32Array(shoot(i / SAMPLES, 1, 0.001).buffer);
+        for (let k = 0; k < perShot; k++) sample[i * perShot + k] = px[k * STEP];
+        await breathe();
+        if (!gifDlg.open) return null;
+      }
+      const palette = quantize(new Uint8Array(sample.buffer), 200);
+      const CLEAR = palette.length; // "same as the frame before", which packs very small
+      palette.push([0, 0, 0]);
+
+      const gif = GIFEncoder();
+      let before = null;
+      shoot(0, 100, 0.04); // let everyone settle into the evening
+      for (let i = 0; i < frames; i++) {
+        const index = applyPalette(shoot(i / frames, 5, 0.04), palette.slice(0, CLEAR));
+        const out = before ? index.map((c, k) => c === before[k] ? CLEAR : c) : index;
+        gif.writeFrame(out, w, h, {
+          palette: before ? undefined : palette, repeat: 0, dispose: 1,
+          transparent: !!before, transparentIndex: CLEAR, delay: before ? GIF.delay : GIF.hold
+        });
+        before = index;
+        gifBar.style.width = `${(i + 1) / frames * 100}%`;
+        await breathe();
+        if (!gifDlg.open) return null;
+      }
+      gif.finish();
+      return new Blob([gif.bytes()], { type: 'image/gif' });
+    } finally {
+      camera.position.copy(was.pos); controls.target.copy(was.tgt);
+      timeOfDay = was.time; timeLapse = was.lapse;
+      snowGeo.setDrawRange(0, Infinity);
+      bannerFaces.forEach(f => { f.text = null; });
+      updateBanner();
+      sceneBusy = false;
+      fitScreen();
+    }
+  }
+
+  const clearGif = () => {
+    if (gifUrl) URL.revokeObjectURL(gifUrl);
+    gifUrl = gifFile = null;
+    $('gifImg').removeAttribute('src');
+  };
+  $('gifBtn').addEventListener('click', async () => {
+    if (sceneBusy) return; // a cancelled one is still winding down
+    const T = GIF_TEXT[lang];
+    clearGif();
+    $('gifCanvas').width = GIF.w; $('gifCanvas').height = GIF.h;
+    $('gifCanvas').hidden = $('gifBar').hidden = false;
+    $('gifImg').hidden = $('gifSave').hidden = $('gifShare').hidden = true;
+    gifBar.style.width = '0';
+    $('gifTitle').textContent = T.busy;
+    $('gifNote').textContent = T.wait;
+    gifDlg.showModal();
+    try {
+      const blob = await makeGif();
+      if (!blob || !gifDlg.open) return; // closed meanwhile
+      gifFile = new File([blob], 'snow-globe-2027.gif', { type: 'image/gif' });
+      gifUrl = URL.createObjectURL(blob);
+      $('gifImg').src = gifUrl;
+      $('gifImg').alt = message() || GREETINGS[lang];
+      $('gifSave').href = gifUrl;
+      $('gifSave').download = gifFile.name;
+      $('gifCanvas').hidden = $('gifBar').hidden = true;
+      $('gifImg').hidden = $('gifSave').hidden = false;
+      $('gifShare').hidden = !(navigator.canShare && navigator.canShare({ files: [gifFile] }));
+      $('gifTitle').textContent = T.done;
+      $('gifNote').textContent = T.size((blob.size / 1e6).toFixed(1));
+    } catch (err) {
+      console.error(err);
+      $('gifCanvas').hidden = $('gifBar').hidden = true;
+      $('gifTitle').textContent = T.fail;
+      $('gifNote').textContent = '';
+    }
+  });
+  $('gifShare').addEventListener('click', () => {
+    navigator.share({ files: [gifFile] }).catch(() => {}); // backing out of the share sheet is fine
+  });
+  $('gifClose').addEventListener('click', () => gifDlg.close());
+  gifDlg.addEventListener('close', clearGif);
 }
 
 // ---------- the old timer jeep ----------
@@ -3182,10 +3347,18 @@ function keepViewInGlobe() {
 const clock = new THREE.Clock();
 const tmpVec = new THREE.Vector3();
 
+let sceneBusy = false; // true while a GIF is being made: the live view waits
+let simTime = 0;
+
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  const t = clock.elapsedTime;
+  if (!sceneBusy) frame(dt);
+}
+
+// move the whole scene on by dt seconds, and draw it
+function frame(dt, draw = true) {
+  const t = simTime += dt;
 
   // globe shake
   shakeT = Math.max(0, shakeT - dt * 1.4);
@@ -3746,7 +3919,7 @@ function animate() {
   snow.material.size = 0.1 * THREE.MathUtils.clamp(camDist / 14, 0.3, 1);
   sparks.material.size = 0.09 * THREE.MathUtils.clamp(camDist / 14, 0.6, 1.3);
   viewBtn.classList.toggle('show', camDist < 15 || controls.target.distanceTo(HOME_TARGET) > 0.8);
-  renderer.render(scene, camera);
+  if (draw) renderer.render(scene, camera);
 }
 
 // quick opacity fade for a whole person — they fade away, they never shrink
@@ -3769,11 +3942,14 @@ function swingLimbs(group, phase, amp) {
 
 animate();
 
-addEventListener('resize', () => {
+function fitScreen() {
+  if (sceneBusy) return; // done when the GIF is finished
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
-});
+}
+addEventListener('resize', fitScreen);
 </script>
 </body>
 </html>
