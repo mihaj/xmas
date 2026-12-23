@@ -1,0 +1,3689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Glass Snow Globe — Christmas Village</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; }
+  #hint {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    color: #cfe3ff; font-family: Georgia, serif; font-size: 14px; opacity: .7;
+    pointer-events: none; text-shadow: 0 0 8px #000; white-space: nowrap;
+  }
+  #shakeBtn {
+    position: fixed; top: 16px; left: 16px; z-index: 10;
+    padding: 10px 20px; font-family: Georgia, serif; font-size: 15px;
+    color: #0b1026; background: linear-gradient(#ffffff, #cfe3ff);
+    border: none; border-radius: 24px; cursor: pointer;
+    box-shadow: 0 2px 14px rgba(160, 200, 255, .4);
+    transition: transform .1s;
+  }
+  #shakeBtn:hover { background: linear-gradient(#ffffff, #e6f0ff); }
+  #shakeBtn:active { transform: scale(.94); }
+  #viewBtn {
+    position: fixed; top: 66px; left: 16px; z-index: 10;
+    padding: 7px 16px; font-family: Georgia, serif; font-size: 13px;
+    color: #ffe9b0; background: rgba(10, 16, 38, 0.72);
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 20px; cursor: pointer;
+    opacity: 0; pointer-events: none; transition: opacity .4s, transform .1s;
+  }
+  #viewBtn.show { opacity: 1; pointer-events: auto; }
+  #viewBtn:hover { background: rgba(212, 175, 55, 0.18); }
+  #viewBtn:active { transform: scale(.94); }
+  #timeUI {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; z-index: 10;
+    background: rgba(10, 16, 38, 0.72); border: 1px solid rgba(212, 175, 55, 0.35);
+    padding: 8px 16px; border-radius: 24px; color: #ffe9b0;
+    font-family: Georgia, serif; font-size: 14px;
+  }
+  #timeLabel { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+  #timeSlider { width: 220px; accent-color: #d4af37; cursor: pointer; }
+  #timePlay {
+    background: none; border: 1px solid rgba(212, 175, 55, 0.5); color: #ffe9b0;
+    border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 13px;
+  }
+  #timePlay:hover { background: rgba(212, 175, 55, 0.15); }
+  #langUI {
+    position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; overflow: hidden;
+    background: rgba(10, 16, 38, 0.72); border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 20px;
+  }
+  #langUI button {
+    padding: 9px 14px; border: none; background: none; color: #ffe9b0; cursor: pointer;
+    font-family: Georgia, serif; font-size: 13px;
+  }
+  #langUI button:hover { background: rgba(212, 175, 55, 0.18); }
+  #langUI button[aria-pressed="true"] { background: #d4af37; color: #0b1026; }
+  #msgUI {
+    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%); z-index: 10;
+    box-sizing: border-box; width: min(560px, calc(100vw - 24px));
+    display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 16px;
+    background: rgba(10, 16, 38, 0.72); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 24px;
+  }
+  #msgInput {
+    flex: 1; min-width: 0; background: none; border: none; outline: none;
+    color: #ffe9b0; font-family: Georgia, serif; font-size: 16px;
+  }
+  #msgInput::placeholder { color: #ffe9b0; opacity: .6; }
+  #msgUI:focus-within { border-color: #d4af37; }
+  #msgUI button {
+    padding: 7px 12px; white-space: nowrap; color: #ffe9b0; background: none; cursor: pointer;
+    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 18px;
+    font-family: Georgia, serif; font-size: 13px;
+  }
+  #msgUI button:hover { background: rgba(212, 175, 55, 0.18); }
+  @media (max-width: 760px) { /* the time slider drops below the buttons */
+    #timeUI { top: 112px; }
+    #msgUI { flex-wrap: wrap; justify-content: flex-end; padding: 10px; }
+    #msgInput { flex-basis: 100%; padding: 0 6px; }
+    #hint { white-space: normal; width: 92vw; text-align: center; font-size: 11px; bottom: 8px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<button id="shakeBtn">❄️ Shake the globe</button>
+<button id="viewBtn" title="zoom back out to the whole globe">🔭 Whole globe</button>
+<div id="timeUI">
+  <span id="timeLabel">18:30</span>
+  <input type="range" id="timeSlider" min="0" max="24" step="0.02" value="18.5" />
+  <button id="timePlay" title="play/pause time-lapse">⏸</button>
+</div>
+<div id="langUI" role="group" aria-label="Banner language">
+  <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+  <button type="button" data-lang="sl" aria-pressed="false" title="Slovenščina">SL</button>
+</div>
+<div id="msgUI">
+  <input type="text" id="msgInput" maxlength="140" autocomplete="off"
+    aria-label="Message on the back of the banner" placeholder="Message for the back of the banner…" />
+  <button type="button" id="turnBtn" title="turn the globe to the other side of the banner">🔄 Turn</button>
+  <button type="button" id="copyBtn" title="copy a link to the globe with this message">🔗 Copy link</button>
+</div>
+<div id="hint">drag to orbit &nbsp;•&nbsp; scroll to zoom in where you point &nbsp;•&nbsp; double-click to fly closer &nbsp;•&nbsp; right-drag to pan</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// deterministic-ish random helpers
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const smoothstep = (a, b, x) => {
+  const k = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1);
+  return k * k * (3 - 2 * k);
+};
+// piecewise-linear keyframes: keys = [[time, value], ...]
+function keyframeVal(keys, x) {
+  if (x <= keys[0][0]) return keys[0][1];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, v0] = keys[i], [t1, v1] = keys[i + 1];
+    if (x >= t0 && x <= t1) return v0 + (v1 - v0) * ((x - t0) / (t1 - t0));
+  }
+  return keys[keys.length - 1][1];
+}
+
+// ---------- basics ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1026);
+scene.fog = new THREE.Fog(0x0b1026, 40, 90);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+// far enough back for the whole globe (and its banner) to fit, on tall phone screens too
+camera.position.set(0, 6.6, Math.min(36, Math.max(21.5, 6.5 / (Math.tan(Math.PI / 8) * camera.aspect))));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.minDistance = 1.2;   // close enough to read the signs and see the unicorn's horn
+controls.maxDistance = 40;
+controls.zoomToCursor = true; // the wheel zooms toward whatever is under the mouse
+controls.zoomSpeed = 1.8;     // fewer wheel notches to get from the whole globe to a close-up
+controls.target.set(0, 3.8, 0);
+
+// ---------- lights ----------
+const amb = new THREE.AmbientLight(0x334466, 1.1);
+scene.add(amb);
+
+// day/night color palettes
+const C = {
+  skyNight: new THREE.Color(0x0a0e24),
+  skyDay:   new THREE.Color(0x8fc1e8),
+  skyDusk:  new THREE.Color(0xe0764a),
+  moonBlue: new THREE.Color(0xbfd4ff),
+  sunWarm:  new THREE.Color(0xfff0d8),
+  sunset:   new THREE.Color(0xff9a5a),
+  ambNight: new THREE.Color(0x2a3a5c),
+  ambDay:   new THREE.Color(0xcfe0f2),
+};
+
+const moon = new THREE.DirectionalLight(0xbfd4ff, 1.6);
+moon.position.set(6, 12, 8);
+moon.castShadow = true;
+moon.shadow.mapSize.set(2048, 2048);
+moon.shadow.camera.left = -8; moon.shadow.camera.right = 8;
+moon.shadow.camera.top = 8;   moon.shadow.camera.bottom = -8;
+scene.add(moon);
+
+const warm = new THREE.PointLight(0xffb066, 8, 16, 2);
+warm.position.set(0, 1.2, 0);
+scene.add(warm);
+
+// ---------- shared materials ----------
+const woodMat  = new THREE.MeshStandardMaterial({ color: 0x5a3620, roughness: 0.6 });
+const goldMat  = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.3 });
+const snowMat  = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+const darkMat  = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.6, roughness: 0.5 });
+const winMat   = new THREE.MeshStandardMaterial({ color: 0xffcc66, emissive: 0xffaa33, emissiveIntensity: 2.2 });
+const brickMat = new THREE.MeshStandardMaterial({ color: 0x8a4a3a, roughness: 0.85 });
+const standGlowMats = []; // glowing bits on the market stands (mugs, lantern, embers)
+
+// soft round flake texture (shared by snow and chimney smoke)
+const flakeCanvas = document.createElement('canvas');
+flakeCanvas.width = flakeCanvas.height = 64;
+const fctx = flakeCanvas.getContext('2d');
+const grad = fctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+grad.addColorStop(0, 'rgba(255,255,255,1)');
+grad.addColorStop(0.4, 'rgba(255,255,255,0.8)');
+grad.addColorStop(1, 'rgba(255,255,255,0)');
+fctx.fillStyle = grad;
+fctx.fillRect(0, 0, 64, 64);
+const flakeTex = new THREE.CanvasTexture(flakeCanvas);
+
+// ---------- globe dimensions ----------
+const R = 6.0;
+const GLOBE_Y = 4.6;
+
+// ---------- wooden base ----------
+const base = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.825, R * 0.95, 1.4, 48), woodMat);
+base.position.y = 0.7;
+base.castShadow = base.receiveShadow = true;
+scene.add(base);
+
+const rim = new THREE.Mesh(new THREE.TorusGeometry(R * 0.825, 0.16, 16, 64), goldMat);
+rim.rotation.x = Math.PI / 2;
+rim.position.y = 1.4;
+rim.castShadow = true;
+scene.add(rim);
+
+// ---------- glass sphere ----------
+// the sphere is cut off just above the base's bottom, so no glass pokes out underneath
+const GLASS_CUT_Y = 0.25; // world height where the glass ends (hidden inside the base)
+const glass = new THREE.Mesh(
+  new THREE.SphereGeometry(R, 64, 64, 0, Math.PI * 2, 0, Math.acos((GLASS_CUT_Y - GLOBE_Y) / R)),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffffff, metalness: 0, roughness: 0.05,
+    transmission: 0.95, thickness: 0.6, ior: 1.45,
+    transparent: true, opacity: 0.25, depthWrite: false,
+    clearcoat: 1, clearcoatRoughness: 0.05,
+    side: THREE.DoubleSide
+  })
+);
+glass.position.y = GLOBE_Y;
+scene.add(glass);
+
+// ---------- everything inside the globe ----------
+const village = new THREE.Group();
+village.position.y = GLOBE_Y;
+scene.add(village);
+
+// snowy ground dome
+const GROUND_Y0 = -R * 0.48, GROUND_R = R * 0.82, GROUND_SQUASH = 0.25;
+
+// the frozen lake sits on level ground so the rink is flat
+const LAKE = { cx: Math.cos(1.75) * 3.55, cz: Math.sin(1.75) * 3.55, r: 1.0 };
+const LAKE_BASE_Y = GROUND_Y0 + GROUND_SQUASH * Math.sqrt(GROUND_R * GROUND_R - (LAKE.cx * LAKE.cx + LAKE.cz * LAKE.cz));
+// blend the dome height toward the lake's level height near the rink
+function flattenLake(y, x, z) {
+  const d = Math.hypot(x - LAKE.cx, z - LAKE.cz);
+  const inner = LAKE.r + 0.12, outer = LAKE.r + 0.55;
+  if (d >= outer) return y;
+  const t = d <= inner ? 0 : (d - inner) / (outer - inner);
+  const w = 1 - t * t * (3 - 2 * t); // smoothstep: 1 at the rink, 0 outside
+  return y + (LAKE_BASE_Y - y) * w;
+}
+
+// the carnival sits on level ground too, so the carousel stands flat
+const CARN = { cx: Math.cos(5.7) * 3.55, cz: Math.sin(5.7) * 3.55 };
+const CARN_BASE_Y = GROUND_Y0 + GROUND_SQUASH * Math.sqrt(GROUND_R * GROUND_R - (CARN.cx * CARN.cx + CARN.cz * CARN.cz));
+function flattenCarn(y, x, z) {
+  const d = Math.hypot(x - CARN.cx, z - CARN.cz);
+  const inner = 0.65, outer = 1.1;
+  if (d >= outer) return y;
+  const t = d <= inner ? 0 : (d - inner) / (outer - inner);
+  const w = 1 - t * t * (3 - 2 * t); // smoothstep: 1 on the pad, 0 outside
+  return y + (CARN_BASE_Y - y) * w;
+}
+
+// the unicorn's barn sits on a level pad too, behind the houses on the left
+const BARN = { a: 3.6, r: 3.4, w: 1.2, d: 0.95 };
+BARN.cx = Math.cos(BARN.a) * BARN.r;
+BARN.cz = Math.sin(BARN.a) * BARN.r;
+const BARN_BASE_Y = GROUND_Y0 + GROUND_SQUASH * Math.sqrt(GROUND_R * GROUND_R - (BARN.cx * BARN.cx + BARN.cz * BARN.cz));
+function flattenBarn(y, x, z) {
+  const d = Math.hypot(x - BARN.cx, z - BARN.cz);
+  const inner = 0.8, outer = 1.15;
+  if (d >= outer) return y;
+  const t = d <= inner ? 0 : (d - inner) / (outer - inner);
+  const w = 1 - t * t * (3 - 2 * t); // smoothstep: 1 under the barn, 0 outside
+  return y + (BARN_BASE_Y - y) * w;
+}
+
+// the ski hill rises out of the ground dome, outside the village ring
+const HILL = { cx: Math.cos(4.71) * 3.75, cz: Math.sin(4.71) * 3.75, r: 1.05, h: 1.85 };
+function hillBump(x, z) {
+  const d = Math.hypot(x - HILL.cx, z - HILL.cz);
+  return d >= HILL.r ? 0 : HILL.h * Math.sqrt(1 - (d / HILL.r) ** 2);
+}
+const ground = new THREE.Mesh(
+  new THREE.SphereGeometry(GROUND_R, 128, 96),
+  new THREE.MeshStandardMaterial({ color: 0xeef4ff, roughness: 0.9 })
+);
+ground.scale.y = GROUND_SQUASH;
+ground.position.y = GROUND_Y0;
+ground.receiveShadow = true;
+village.add(ground);
+
+// sculpt the hill into the ground mesh so snow, trees and people all sit on it
+{
+  const pos = ground.geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) <= 0) continue; // only the upper half
+    const b = hillBump(pos.getX(i), pos.getZ(i));
+    const y = pos.getY(i) + (b > 0 ? b / GROUND_SQUASH : 0);
+    let flat = flattenLake(GROUND_Y0 + GROUND_SQUASH * y, pos.getX(i), pos.getZ(i));
+    flat = flattenCarn(flat, pos.getX(i), pos.getZ(i));
+    flat = flattenBarn(flat, pos.getX(i), pos.getZ(i));
+    pos.setY(i, (flat - GROUND_Y0) / GROUND_SQUASH);
+  }
+  ground.geometry.computeVertexNormals();
+}
+
+function groundY(x, z) {
+  const d2 = x * x + z * z;
+  let y = GROUND_Y0 + GROUND_SQUASH * Math.sqrt(Math.max(GROUND_R * GROUND_R - d2, 0)) + hillBump(x, z);
+  y = flattenLake(y, x, z);
+  y = flattenCarn(y, x, z);
+  return flattenBarn(y, x, z);
+}
+
+// occupancy spots so nothing overlaps
+const spots = []; // {x, z, r}
+function spotFree(x, z, r) {
+  return spots.every(s => Math.hypot(x - s.x, z - s.z) > s.r + r);
+}
+function occupy(x, z, r) { spots.push({ x, z, r }); }
+
+// triangular prism (for gable roofs)
+function prism(w, h, d, mat) {
+  const shape = new THREE.Shape();
+  shape.moveTo(-w / 2, 0); shape.lineTo(w / 2, 0); shape.lineTo(0, h); shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false });
+  geo.translate(0, 0, -d / 2);
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = true;
+  return m;
+}
+
+// ---------- christmas string lights along the rooflines ----------
+// every string in the village shares one material per colour and chase step, so a
+// wave of brightness runs along each string without a material per bulb
+const STRING_COLORS = [0xff5566, 0xffcc44, 0x55dd77, 0x55aaff, 0xff88cc, 0xffaa55];
+const STRING_STEPS = 8;              // the chase wave is this many bulbs long
+const stringBulbMats = [];           // { mat, step }, animated with the other festive lights
+const stringBulbGeo = new THREE.SphereGeometry(0.016, 8, 6);
+const stringMatCache = new Map();
+function stringBulbMat(ci, step) {
+  const key = ci * STRING_STEPS + step;
+  let mat = stringMatCache.get(key);
+  if (!mat) {
+    const c = STRING_COLORS[ci];
+    mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.4 });
+    stringMatCache.set(key, mat);
+    stringBulbMats.push({ mat, step });
+  }
+  return mat;
+}
+// string bulbs along each run of corner points (parent-local): the wire droops in scallops
+// between clips and the bulbs hang just under it, centred on each leg so none sits on a corner
+function hangStringLights(parent, runs, { spacing = 0.1, start = 0 } = {}) {
+  let n = start;
+  for (const corners of runs) {
+    const wirePts = [];
+    for (let c = 0; c < corners.length - 1; c++) {
+      const a = corners[c], b = corners[c + 1], len = a.distanceTo(b);
+      const sag = Math.abs(a.y - b.y) < 1e-6 ? 0.026 : 0.014; // level eaves droop more than gables
+      const scallops = Math.max(1, Math.round(len / 0.17));
+      const sagAt = f => Math.sin(((f * scallops) % 1) * Math.PI) * sag;
+      const steps = scallops * 6;
+      for (let k = c === 0 ? 0 : 1; k <= steps; k++) { // skip shared corners: no doubled points
+        const f = k / steps, p = a.clone().lerp(b, f);
+        p.y -= sagAt(f);
+        wirePts.push(p);
+      }
+      const m = Math.max(1, Math.round(len / spacing));
+      for (let k = 0; k < m; k++) {
+        const f = (k + 0.5) / m, p = a.clone().lerp(b, f);
+        p.y -= sagAt(f) + 0.024;
+        const bulb = new THREE.Mesh(stringBulbGeo, stringBulbMat(n % STRING_COLORS.length, n % STRING_STEPS));
+        bulb.position.copy(p);
+        bulb.scale.y = 1.3;
+        parent.add(bulb);
+        n++;
+      }
+    }
+    parent.add(new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), wirePts.length, 0.005, 4), darkMat));
+  }
+}
+
+// ---------- houses ----------
+const wallColors  = [0xc94f4f, 0x4f7fc9, 0x59a860, 0xc9a24f, 0x9b59b6, 0xd97b4f, 0x7a9bc9, 0xb8563e];
+const roofColors  = [0x7a2e2e, 0x2e4a7a, 0x2e6b36, 0x7a622e, 0x5b3470, 0x8a4a2e, 0x3a5a7a, 0x6e3a2a];
+const logColors   = [0x8a5a33, 0x9c6b3f, 0x7a4e2c];  // wooden cabins
+
+const smokeOrigins = []; // chimney tops (village-local), for the smoke system
+
+function makeHouse(opts) {
+  const { w, d, floors, wall, roof, logs } = opts;
+  const g = new THREE.Group();
+  const floorH = 0.42;
+  const h = floors * floorH;
+
+  // walls
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color: wall, roughness: 0.85 }));
+  walls.position.y = h / 2;
+  walls.castShadow = walls.receiveShadow = true;
+  g.add(walls);
+
+  // alpine chalet walls: courses of stacked timber logs on all four faces
+  if (logs) {
+    const logR = 0.042;
+    const logMat = new THREE.MeshStandardMaterial({ color: wall, roughness: 0.9 });
+    const logMatDark = new THREE.MeshStandardMaterial({ color: 0x6b4226, roughness: 0.9 });
+    const nLogs = Math.max(5, Math.round(h / (logR * 1.45)));
+    const gap = h / nLogs;
+    const fbGeo = new THREE.CylinderGeometry(logR, logR, w + logR * 2.4, 8);   // front/back, lying along x
+    const sideGeo = new THREE.CylinderGeometry(logR, logR, d + logR * 0.4, 8); // sides, lying along z
+    for (let li = 0; li < nLogs; li++) {
+      const y = gap * (li + 0.5);
+      const mat = li % 3 === 1 ? logMatDark : logMat;
+      for (const zs of [-1, 1]) {
+        const log = new THREE.Mesh(fbGeo, mat);
+        log.rotation.z = Math.PI / 2;
+        log.position.set(0, y, zs * (d / 2 + logR * 0.25));
+        log.castShadow = true;
+        g.add(log);
+      }
+      for (const xs of [-1, 1]) {
+        const log = new THREE.Mesh(sideGeo, mat);
+        log.rotation.x = Math.PI / 2;
+        log.position.set(xs * (w / 2 + logR * 0.25), y, 0);
+        log.castShadow = true;
+        g.add(log);
+      }
+    }
+    // round corner posts where the log courses interlock
+    const postGeo = new THREE.CylinderGeometry(logR * 1.2, logR * 1.2, h + 0.04, 8);
+    for (const [bx, bz] of [[-w/2, -d/2], [w/2, -d/2], [-w/2, d/2], [w/2, d/2]]) {
+      const post = new THREE.Mesh(postGeo, logMatDark);
+      post.position.set(bx, h / 2, bz);
+      post.castShadow = true;
+      g.add(post);
+    }
+  }
+
+  // gable roof with snow resting flat on the slopes
+  const roofW = w * 1.18, roofH = (logs ? 0.44 : 0.32) + w * (logs ? 0.15 : 0.12), roofD = d * 1.15; // steeper alpine pitch
+  const roofMesh = prism(roofW, roofH, roofD,
+    new THREE.MeshStandardMaterial({ color: roof, roughness: 0.7 }));
+  roofMesh.position.y = h;
+  g.add(roofMesh);
+  const slopeLen = Math.hypot(roofW / 2, roofH);
+  const theta = Math.atan2(roofH, roofW / 2);
+  for (const s of [-1, 1]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLen * 0.94, 0.035, roofD * 0.96), snowMat);
+    panel.position.set(s * roofW / 4, h + roofH / 2 + 0.02, 0);
+    panel.rotation.z = -s * theta;
+    panel.castShadow = true;
+    g.add(panel);
+  }
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, roofD * 0.98), snowMat);
+  ridge.position.y = h + roofH + 0.015;
+  g.add(ridge);
+
+  // christmas lights: one string up and over the front gable, along the right eave, over
+  // the back gable and home along the left eave; the eave wire runs just outside the roof
+  // edge and the gable wire just in front of the gable, clear of the log ends sticking out
+  {
+    const ex = roofW / 2 + 0.02, ey = h + 0.004;
+    const gz = Math.max(roofD / 2, d / 2 + 0.055) + 0.012;
+    const V = (x, y, z) => new THREE.Vector3(x, y, z);
+    const gable = z => [V(-ex, ey, z), V(0, h + roofH + 0.012, z), V(ex, ey, z)];
+    hangStringLights(g, [
+      gable(gz),
+      [V(ex, ey, gz), V(ex, ey, -gz)],
+      gable(-gz).reverse(),
+      [V(-ex, ey, -gz), V(-ex, ey, gz)],
+    ], { spacing: 0.115, start: Math.floor(Math.random() * STRING_STEPS) });
+  }
+
+  // chimney
+  const chim = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.28, 0.09), brickMat);
+  const cx = w * 0.28, cz = -d * 0.18;
+  chim.position.set(cx, h + roofH * 0.55, cz);
+  chim.castShadow = true;
+  g.add(chim);
+  const chimTop = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.12), darkMat);
+  chimTop.position.set(cx, h + roofH * 0.55 + 0.15, cz);
+  g.add(chimTop);
+
+  // door (front = +z, faces village center after rotation)
+  const door = new THREE.Mesh(new THREE.BoxGeometry(w * 0.26, h * 0.55, 0.03), woodMat);
+  door.position.set(-w * 0.18, h * 0.275, d / 2 + 0.05); // proud of the log walls
+  g.add(door);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), goldMat);
+  knob.position.set(-w * 0.18 + w * 0.08, h * 0.3, d / 2 + 0.07);
+  g.add(knob);
+
+  // windows: front pair + one per side, glowing
+  function window_(x, y, z, rotY = 0) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.02), snowMat);
+    frame.position.set(x, y, z);
+    frame.rotation.y = rotY;
+    g.add(frame);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.12), winMat);
+    pane.position.set(x, y, z);
+    pane.rotation.y = rotY;
+    pane.translateZ(0.012);
+    g.add(pane);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.02, 0.05), snowMat);
+    sill.position.set(x, y - 0.09, z);
+    sill.rotation.y = rotY;
+    sill.translateZ(0.01);
+    g.add(sill);
+  }
+  const wy = floors > 1 ? floorH * 1.5 : h * 0.55;
+  window_(w * 0.2, wy, d / 2 + 0.05);                  // front window (right of door)
+  window_(w / 2 + 0.05, wy, 0, Math.PI / 2);           // side windows
+  window_(-w / 2 - 0.05, wy, 0, -Math.PI / 2);
+  if (floors > 1) {                                    // upper-floor front windows
+    window_(w * 0.22, floorH * 1.5, d / 2 + 0.05);
+    window_(-w * 0.2, floorH * 1.5, d / 2 + 0.05);
+  }
+  // attic window in the gable
+  const attic = new THREE.Mesh(new THREE.CircleGeometry(0.05, 12), winMat);
+  attic.position.set(0, h + roofH * 0.35, d * 1.15 / 2 + 0.01);
+  g.add(attic);
+
+  // record chimney top and door position in village space (after placement)
+  g.userData.chimneyLocal = new THREE.Vector3(cx, h + roofH * 0.55 + 0.2, cz);
+  g.userData.doorLocal = new THREE.Vector3(-w * 0.18, 0, d / 2 + 0.12);
+  return g;
+}
+
+// ---------- market stands (replace two of the houses) ----------
+function signTexture(kind) {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 128;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#6b4226';
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = '#f0c04a';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 240, 112);
+  ctx.fillStyle = '#fff4dc';
+  ctx.strokeStyle = '#fff4dc';
+  if (kind === 'drink') {
+    ctx.fillRect(92, 44, 56, 56); // mug
+    ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(156, 70, 17, -Math.PI / 2, Math.PI / 2); ctx.stroke(); // handle
+    ctx.lineWidth = 5;           // steam
+    for (const x of [102, 120, 138]) {
+      ctx.beginPath();
+      ctx.moveTo(x, 36);
+      ctx.quadraticCurveTo(x + 7, 26, x, 16);
+      ctx.stroke();
+    }
+  } else {
+    ctx.save();                  // sausage
+    ctx.translate(128, 66);
+    ctx.rotate(-0.25);
+    ctx.beginPath();
+    ctx.roundRect(-54, -13, 108, 26, 13);
+    ctx.fill();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeStand(kind, stripeA, stripeB) {
+  const g = new THREE.Group();
+  g.userData.standKind = kind;
+  const w = 0.62, d = 0.5, h = 0.5;
+
+  // counter
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.62, d), woodMat);
+  counter.position.y = h * 0.31;
+  counter.castShadow = counter.receiveShadow = true;
+  g.add(counter);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.04, d + 0.08), woodMat);
+  top.position.y = h * 0.62 + 0.02;
+  top.castShadow = true;
+  g.add(top);
+
+  // corner poles
+  const poleGeo = new THREE.CylinderGeometry(0.02, 0.02, h + 0.42, 6);
+  for (const [px, pz] of [[-w / 2 + 0.03, -d / 2 + 0.03], [w / 2 - 0.03, -d / 2 + 0.03],
+                          [-w / 2 + 0.03, d / 2 - 0.03], [w / 2 - 0.03, d / 2 - 0.03]]) {
+    const pole = new THREE.Mesh(poleGeo, woodMat);
+    pole.position.set(px, (h + 0.42) / 2, pz);
+    g.add(pole);
+  }
+
+  // striped awning with a dusting of snow, sloping down toward the street
+  const awning = new THREE.Group();
+  const awW = w + 0.24, awD = d + 0.3, stripes = 6, sw = awW / stripes;
+  for (let i = 0; i < stripes; i++) {
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.004, 0.03, awD),
+      new THREE.MeshStandardMaterial({ color: i % 2 ? stripeA : stripeB, roughness: 0.7 }));
+    stripe.position.set(-awW / 2 + sw / 2 + i * sw, 0, 0);
+    stripe.castShadow = true;
+    awning.add(stripe);
+  }
+  const awSnow = new THREE.Mesh(new THREE.BoxGeometry(awW * 0.94, 0.03, awD * 0.45), snowMat);
+  awSnow.position.set(0, 0.033, -awD * 0.22);
+  awning.add(awSnow);
+  awning.position.y = h + 0.4;
+  awning.rotation.x = 0.2;
+  g.add(awning);
+
+  // hanging sign with an icon
+  const signBoard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.17, 0.02), woodMat);
+  signBoard.position.set(0, h + 0.26, d / 2 + 0.14);
+  g.add(signBoard);
+  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.15),
+    new THREE.MeshBasicMaterial({ map: signTexture(kind) }));
+  signFace.position.set(0, h + 0.26, d / 2 + 0.152);
+  g.add(signFace);
+
+  if (kind === 'drink') {
+    // glowing mugs of mulled drink on the counter
+    const cupMat = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.6 });
+    const drinkMat = new THREE.MeshStandardMaterial({ color: 0xffaa33, emissive: 0xff8822, emissiveIntensity: 1.4 });
+    standGlowMats.push({ mat: drinkMat, base: 1.4 });
+    for (let i = 0; i < 3; i++) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.07, 10), cupMat);
+      cup.position.set(-0.16 + i * 0.16, h * 0.62 + 0.075, 0.06);
+      g.add(cup);
+      const drink = new THREE.Mesh(new THREE.CircleGeometry(0.028, 10), drinkMat);
+      drink.rotation.x = -Math.PI / 2;
+      drink.position.set(-0.16 + i * 0.16, h * 0.62 + 0.112, 0.06);
+      g.add(drink);
+    }
+    // barrel and a hanging lantern
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.16, 12), woodMat);
+    barrel.position.set(w / 2 + 0.13, 0.08, 0.12);
+    barrel.castShadow = true;
+    g.add(barrel);
+    const lanternMat = new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 3 });
+    standGlowMats.push({ mat: lanternMat, base: 3 });
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), lanternMat);
+    lantern.position.set(-w / 2 + 0.06, h + 0.24, d / 2 + 0.08);
+    g.add(lantern);
+  } else {
+    // grill with glowing embers and sausages
+    const grill = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 0.18), darkMat);
+    grill.position.set(-0.08, h * 0.62 + 0.07, 0);
+    g.add(grill);
+    const emberMat = new THREE.MeshStandardMaterial({ color: 0xff5522, emissive: 0xff3300, emissiveIntensity: 2 });
+    standGlowMats.push({ mat: emberMat, base: 2 });
+    const embers = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.02, 0.14), emberMat);
+    embers.position.set(-0.08, h * 0.62 + 0.095, 0);
+    g.add(embers);
+    const sausageMat = new THREE.MeshStandardMaterial({ color: 0xaa5522, roughness: 0.5 });
+    for (let i = 0; i < 3; i++) {
+      const sausage = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.09, 4, 8), sausageMat);
+      sausage.rotation.z = Math.PI / 2;
+      sausage.position.set(-0.08, h * 0.62 + 0.12, -0.05 + i * 0.05);
+      g.add(sausage);
+    }
+    // a pretzel waiting by the counter
+    const pretzel = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xb87a3d, roughness: 0.7 }));
+    pretzel.position.set(w / 2 - 0.08, h * 0.62 + 0.1, 0.1);
+    g.add(pretzel);
+    // steam rises from the grill (joins the chimney smoke system)
+    g.userData.steamLocal = new THREE.Vector3(-0.08, h * 0.62 + 0.16, 0);
+  }
+
+  // where visitors arrive: in front of the counter
+  g.userData.doorLocal = new THREE.Vector3(0, 0, d / 2 + 0.14);
+  return g;
+}
+
+// place buildings in an irregular ring, all facing the church;
+// two opposite slots are market stands instead of houses (drink + food)
+const houseAngles = [0.15, 0.85, 1.62, 2.35, 3.15, 3.95, 4.7, 5.5];
+const houseGroups = [];
+const stands = [];
+houseAngles.forEach((a, i) => {
+  const rr = rand(1.75, 1.95);
+  const hx = Math.cos(a) * rr, hz = Math.sin(a) * rr;
+  let h;
+  if (i === 1) {
+    h = makeStand('drink', 0xcc2233, 0xf5f0e6); // red/white drink kiosk
+  } else if (i === 5) {
+    h = makeStand('food', 0x2e7d4f, 0xf5f0e6);  // green/white food kiosk
+  } else {
+    const floors = i % 3 === 0 ? 2 : 1;
+    const w = rand(0.58, 0.76), d = rand(0.52, 0.66); // a bit bigger than before
+    h = makeHouse({
+      w, d, floors, logs: true, // every house is a timber alpine hut now
+      wall: pick(logColors),
+      roof: roofColors[i]
+    });
+  }
+  h.position.set(hx, groundY(hx, hz) - 0.02, hz);
+  h.rotation.y = -a - Math.PI / 2; // front (+z) faces the center
+  village.add(h);
+  houseGroups.push(h);
+  if (h.userData.standKind) stands.push(h);
+  occupy(hx, hz, 0.55);
+});
+
+// only the real houses are homes — the market stands are not
+const houseOnlyIdx = houseGroups
+  .map((h, i) => (h.userData.standKind ? -1 : i))
+  .filter(i => i >= 0);
+
+// ---------- church in the middle ----------
+const church = new THREE.Group();
+const nave = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.95),
+  new THREE.MeshStandardMaterial({ color: 0xf2e6cf, roughness: 0.7 }));
+nave.position.y = 0.28;
+nave.castShadow = nave.receiveShadow = true;
+church.add(nave);
+const naveRoof = prism(0.75, 0.42, 1.0, new THREE.MeshStandardMaterial({ color: 0x8a2e2e, roughness: 0.6 }));
+naveRoof.position.y = 0.55;
+church.add(naveRoof);
+{
+  const rw = 0.75, rh = 0.42, rd = 1.0;
+  const slopeLen = Math.hypot(rw / 2, rh);
+  const theta = Math.atan2(rh, rw / 2);
+  for (const s of [-1, 1]) {
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(slopeLen * 0.94, 0.035, rd * 0.96), snowMat);
+    panel.position.set(s * rw / 4, 0.55 + rh / 2 + 0.02, 0);
+    panel.rotation.z = -s * theta;
+    church.add(panel);
+  }
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, rd * 0.98), snowMat);
+  ridge.position.y = 0.55 + rh + 0.015;
+  church.add(ridge);
+}
+// arched windows along the nave
+for (let i = -1; i <= 1; i++) {
+  for (const side of [-1, 1]) {
+    const aw = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.22), winMat);
+    aw.position.set(side * 0.315, 0.32, i * 0.3);
+    aw.rotation.y = side * Math.PI / 2;
+    church.add(aw);
+  }
+}
+const tower = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 0.32),
+  new THREE.MeshStandardMaterial({ color: 0xf2e6cf, roughness: 0.7 }));
+tower.position.set(0, 0.47, 0.6);
+tower.castShadow = true;
+church.add(tower);
+const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.55, 4),
+  new THREE.MeshStandardMaterial({ color: 0x8a2e2e, roughness: 0.6 }));
+towerRoof.rotation.y = Math.PI / 4;
+towerRoof.position.set(0, 1.2, 0.6);
+church.add(towerRoof);
+const spire = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.28, 8), goldMat);
+spire.position.set(0, 1.55, 0.6);
+church.add(spire);
+const star = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12),
+  new THREE.MeshStandardMaterial({ color: 0xfff2aa, emissive: 0xffdd55, emissiveIntensity: 3 }));
+star.position.set(0, 1.72, 0.6);
+church.add(star);
+// clock face on the tower
+const clockFace = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16),
+  new THREE.MeshStandardMaterial({ color: 0xfff8e0, emissive: 0x886633, emissiveIntensity: 0.4 }));
+clockFace.position.set(0, 0.75, 0.765);
+church.add(clockFace);
+const hand1 = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.005), darkMat);
+hand1.position.set(0, 0.78, 0.77);
+church.add(hand1);
+const hand2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.005), darkMat);
+hand2.position.set(0.02, 0.75, 0.77);
+church.add(hand2);
+church.position.set(0, groundY(0, 0) - 0.02, 0);
+church.rotation.y = 0.4;
+village.add(church);
+occupy(0, 0, 0.85);
+
+// ---------- big decorated christmas tree ----------
+const bigTreeOrnaments = [];
+let bigTreeLight;
+const bigTree = new THREE.Group();
+{
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.3, 8), woodMat);
+  trunk.position.y = 0.15;
+  bigTree.add(trunk);
+  const tiers = 5;
+  for (let i = 0; i < tiers; i++) {
+    const r = 0.55 - i * 0.09;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 0.42, 10),
+      new THREE.MeshStandardMaterial({ color: 0x1e5c2e, roughness: 0.8 }));
+    cone.position.y = 0.35 + i * 0.28;
+    cone.castShadow = true;
+    bigTree.add(cone);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.5, 0.14, 10), snowMat);
+    cap.position.y = 0.35 + i * 0.28 + 0.16;
+    bigTree.add(cap);
+  }
+  // ornaments
+  const ornColors = [0xff3344, 0xffcc33, 0x3388ff, 0xff88cc, 0x33ddaa];
+  for (let i = 0; i < 24; i++) {
+    const t = i / 24;
+    const y = 0.4 + t * 1.25;
+    const rr = (0.55 - t * 0.5) * (0.75 + Math.random() * 0.2);
+    const a = i * 2.4;
+    const orn = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8),
+      new THREE.MeshStandardMaterial({
+        color: ornColors[i % ornColors.length],
+        emissive: ornColors[i % ornColors.length],
+        emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3
+      }));
+    orn.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    bigTree.add(orn);
+    bigTreeOrnaments.push(orn);
+  }
+  const topStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.08),
+    new THREE.MeshStandardMaterial({ color: 0xffee88, emissive: 0xffcc44, emissiveIntensity: 3 }));
+  topStar.position.y = 1.85;
+  bigTree.add(topStar);
+  bigTreeLight = new THREE.PointLight(0xffaa55, 2.5, 3.5, 2);
+  bigTreeLight.position.y = 1.0;
+  bigTree.add(bigTreeLight);
+}
+// in the open gap between the front-left huts (it used to poke into one of them)
+const btX = Math.cos(2.75) * 2.7, btZ = Math.sin(2.75) * 2.7;
+bigTree.position.set(btX, groundY(btX, btZ) - 0.02, btZ);
+village.add(bigTree);
+occupy(btX, btZ, 0.7);
+
+// ---------- the world outside the village: hill, lake, carnival ----------
+occupy(HILL.cx, HILL.cz, 0.5); // keep the lift's top tower clear
+occupy(LAKE.cx, LAKE.cz, LAKE.r + 0.45);
+occupy(CARN.cx, CARN.cz, 1.0);
+
+// ---- frozen lake with a fence around it ----
+let ICE_Y;
+{
+  // a flat, level disc of ice sitting on the flattened ground
+  ICE_Y = LAKE_BASE_Y + 0.055;
+  const ice = new THREE.Mesh(
+    new THREE.CylinderGeometry(LAKE.r + 0.05, LAKE.r + 0.09, 0.04, 48),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xa8d8f0,
+      roughness: 0.12,
+      metalness: 0.0,
+      clearcoat: 1.0,          // wet-ice sheen
+      clearcoatRoughness: 0.06,
+      transmission: 0.45,      // let a hint of the snow through
+      thickness: 0.25,
+      ior: 1.31                // real ice
+    })
+  );
+  ice.position.set(LAKE.cx, ICE_Y - 0.015, LAKE.cz);
+  ice.receiveShadow = true;
+  village.add(ice);
+
+  // fence: wooden posts with a rope rail, gate opening facing the village
+  const gateA = Math.atan2(-LAKE.cz, -LAKE.cx);
+  const N = 26, fr = LAKE.r + 0.22;
+  const postGeo = new THREE.CylinderGeometry(0.02, 0.026, 0.24, 6);
+  const railPts = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    let da = Math.abs(THREE.MathUtils.euclideanModulo(a - gateA + Math.PI, Math.PI * 2) - Math.PI);
+    if (da < 0.3) continue; // leave the gate open
+    const px = LAKE.cx + Math.cos(a) * fr, pz = LAKE.cz + Math.sin(a) * fr;
+    const post = new THREE.Mesh(postGeo, woodMat);
+    post.position.set(px, groundY(px, pz) + 0.1, pz);
+    post.castShadow = true;
+    village.add(post);
+    railPts.push(new THREE.Vector3(px, groundY(px, pz) + 0.17, pz));
+  }
+  if (railPts.length > 3) {
+    const rail = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts, true), 120, 0.012, 5), woodMat);
+    village.add(rail);
+  }
+}
+
+// ---- carnival: carousel with glowing bulbs and horses ----
+const carouselHorses = [];
+let carousel;
+{
+  const g = new THREE.Group();
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 0.1, 24),
+    new THREE.MeshStandardMaterial({ color: 0x8a2e5a, roughness: 0.6 }));
+  platform.position.y = 0.05;
+  platform.castShadow = platform.receiveShadow = true;
+  g.add(platform);
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 8, 32), goldMat);
+  trim.rotation.x = Math.PI / 2;
+  trim.position.y = 0.1;
+  g.add(trim);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 8), goldMat);
+  pole.position.y = 0.4;
+  g.add(pole);
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.62, 0.3, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcc2244, roughness: 0.6 }));
+  canopy.position.y = 0.78;
+  canopy.castShadow = true;
+  g.add(canopy);
+  const finial = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffe080, emissive: 0xffcc44, emissiveIntensity: 2 }));
+  finial.position.y = 0.96;
+  g.add(finial);
+
+  // bulbs around the canopy rim — they twinkle with the other festive lights
+  const bulbGeo = new THREE.SphereGeometry(0.025, 8, 8);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 0.8 });
+    standGlowMats.push({ mat, base: 2.2 });
+    const b = new THREE.Mesh(bulbGeo, mat);
+    b.position.set(Math.cos(a) * 0.56, 0.64, Math.sin(a) * 0.56);
+    g.add(b);
+  }
+
+  // six horses on brass poles, bobbing up and down
+  const horseColors = [0xf5f0e6, 0xdd8833, 0x8a5a33, 0x55aadd, 0xcc4455, 0xf5f0e6];
+  carousel = new THREE.Group();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const hg = new THREE.Group();
+    const hmat = new THREE.MeshStandardMaterial({ color: horseColors[i], roughness: 0.5 });
+    const hPole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), goldMat);
+    hPole.position.y = 0.35;
+    hg.add(hPole);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.08, 4, 8), hmat);
+    body.rotation.z = Math.PI / 2;
+    body.position.y = 0.28;
+    body.castShadow = true;
+    hg.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), hmat);
+    head.position.set(0.06, 0.35, 0);
+    hg.add(head);
+    hg.position.set(Math.cos(a) * 0.33, 0, Math.sin(a) * 0.33);
+    hg.rotation.y = -a - Math.PI / 2;
+    carouselHorses.push({ g: hg, phase: i * 1.1 });
+    carousel.add(hg);
+  }
+  g.add(carousel);
+  g.position.set(CARN.cx, groundY(CARN.cx, CARN.cz) - 0.02, CARN.cz);
+  village.add(g);
+}
+
+// ---- žičnica: a simple chairlift up the hill ----
+const liftChairs = [];
+const liftA = new THREE.Vector3(), liftB = new THREE.Vector3();
+{
+  const baseP = new THREE.Vector3(Math.cos(4.2) * 2.8, 0, Math.sin(4.2) * 2.8);
+  const topP = new THREE.Vector3(HILL.cx, 0, HILL.cz);
+  const by = groundY(baseP.x, baseP.z), ty = groundY(topP.x, topP.z);
+  const tower = (px, pz, y, hgt) => {
+    const g = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, hgt, 8), darkMat);
+    pole.position.y = hgt / 2;
+    g.add(pole);
+    const cross = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 6), darkMat);
+    cross.rotation.z = Math.PI / 2;
+    cross.position.y = hgt;
+    g.add(cross);
+    g.position.set(px, y, pz);
+    village.add(g);
+  };
+  tower(baseP.x, baseP.z, by, 1.0);
+  tower(topP.x, topP.z, ty, 0.95);
+  liftA.set(baseP.x, by + 1.0, baseP.z);
+  liftB.set(topP.x, ty + 0.95, topP.z);
+  const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(liftA, liftB), 1, 0.008, 4), darkMat);
+  village.add(cable);
+  // chairs loop up the cable
+  for (let i = 0; i < 8; i++) {
+    const c = new THREE.Group();
+    const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.14, 4), darkMat);
+    hanger.position.y = -0.07;
+    c.add(hanger);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0xcc3333, roughness: 0.5 }));
+    seat.position.y = -0.15;
+    c.add(seat);
+    village.add(c);
+    liftChairs.push({ g: c, t: i / 8 });
+  }
+}
+
+// distance from a point to the lift line (used to keep trees out of the cable)
+function distToLift(x, z) {
+  const vx = liftB.x - liftA.x, vz = liftB.z - liftA.z;
+  const k = THREE.MathUtils.clamp(((x - liftA.x) * vx + (z - liftA.z) * vz) / (vx * vx + vz * vz), 0, 1);
+  return Math.hypot(x - (liftA.x + vx * k), z - (liftA.z + vz * k));
+}
+
+// the ski run: parallel to the cable, offset to the side away from the village,
+// ending a little past the lift base so skiers can trudge back and re-queue
+const runDir = new THREE.Vector2(liftA.x - HILL.cx, liftA.z - HILL.cz).normalize();
+const runPerp = new THREE.Vector2(-runDir.y, runDir.x);
+{
+  const mx = (liftA.x + HILL.cx) / 2, mz = (liftA.z + HILL.cz) / 2;
+  if (Math.hypot(mx - runPerp.x, mz - runPerp.y) > Math.hypot(mx + runPerp.x, mz + runPerp.y)) runPerp.multiplyScalar(-1);
+}
+const RUN_OFF = 0.55;
+const runStart = { x: HILL.cx + runPerp.x * RUN_OFF, z: HILL.cz + runPerp.y * RUN_OFF };
+const runEnd = {
+  x: liftA.x + runDir.x * 0.45 + runPerp.x * RUN_OFF,
+  z: liftA.z + runDir.y * 0.45 + runPerp.y * RUN_OFF
+};
+function distToRun(x, z) {
+  const vx = runEnd.x - runStart.x, vz = runEnd.z - runStart.z;
+  const k = THREE.MathUtils.clamp(((x - runStart.x) * vx + (z - runStart.z) * vz) / (vx * vx + vz * vz), 0, 1);
+  return Math.hypot(x - (runStart.x + vx * k), z - (runStart.z + vz * k));
+}
+
+// ---------- snowman (placed before trees so they keep away from it) ----------
+const snowman = new THREE.Group();
+{
+  const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 12), snowMat);
+  b1.position.y = 0.14; b1.castShadow = true;
+  snowman.add(b1);
+  const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), snowMat);
+  b2.position.y = 0.36;
+  snowman.add(b2);
+  const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), snowMat);
+  b3.position.y = 0.53;
+  snowman.add(b3);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.09, 8),
+    new THREE.MeshStandardMaterial({ color: 0xff7722 }));
+  nose.rotation.x = Math.PI / 2;
+  nose.position.set(0, 0.53, 0.11);
+  snowman.add(nose);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), darkMat);
+    eye.position.set(s * 0.035, 0.56, 0.08);
+    snowman.add(eye);
+  }
+  for (let i = 0; i < 3; i++) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), darkMat);
+    btn.position.set(0, 0.42 - i * 0.09, 0.11 - i * 0.01);
+    snowman.add(btn);
+  }
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.28, 6), woodMat);
+    arm.position.set(s * 0.2, 0.42, 0);
+    arm.rotation.z = s * 1.1;
+    snowman.add(arm);
+  }
+  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 16), darkMat);
+  hatBrim.position.y = 0.61;
+  snowman.add(hatBrim);
+  const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 16), darkMat);
+  hatTop.position.y = 0.67;
+  snowman.add(hatTop);
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.02, 8, 16),
+    new THREE.MeshStandardMaterial({ color: 0xcc2233 }));
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.45;
+  snowman.add(scarf);
+}
+// open spot in front-left of the village, clear of the house ring
+const smX = -1.0, smZ = 2.29;
+snowman.position.set(smX, groundY(smX, smZ) - 0.02, smZ);
+snowman.rotation.y = 0.3; // face the camera
+village.add(snowman);
+occupy(smX, smZ, 0.35);
+
+// ---------- the unicorn's barn ----------
+// a little red gambrel barn behind the houses: the unicorn roams at night and
+// spends the day inside; the big doors swing open only to let it in and out
+const BARN_ROT = -BARN.a - Math.PI / 2;  // front (+z) faces the church, like the houses
+const BARN_H = 1.06, BARN_T = 0.05;      // wall height and thickness
+const BARN_DW = 0.58, BARN_DH = 0.97;    // doorway: tall enough for the long horn
+const BARN_KNEE_X = 0.46, BARN_KNEE_Y = 0.3, BARN_RIDGE = 0.52; // gambrel roof profile
+function barnPt(lx, lz) { // barn-local floor point -> village space
+  const c = Math.cos(BARN_ROT), s = Math.sin(BARN_ROT);
+  return new THREE.Vector3(BARN.cx + lx * c + lz * s, 0, BARN.cz - lx * s + lz * c);
+}
+function barnLocal(x, z) { // village point -> barn-local {x, z}
+  const c = Math.cos(BARN_ROT), s = Math.sin(BARN_ROT);
+  const dx = x - BARN.cx, dz = z - BARN.cz;
+  return { x: dx * c - dz * s, z: dx * s + dz * c };
+}
+// height of the roof above the barn floor at a barn-local x (stops the snowfall)
+function barnRoofY(lx) {
+  const ax = Math.abs(lx), hw = BARN.w / 2;
+  if (ax <= BARN_KNEE_X) return BARN_H + BARN_RIDGE - (ax / BARN_KNEE_X) * (BARN_RIDGE - BARN_KNEE_Y);
+  return BARN_H + BARN_KNEE_Y * Math.max(0, (hw - ax) / (hw - BARN_KNEE_X));
+}
+
+const barnRedMat  = new THREE.MeshStandardMaterial({ color: 0xa3302a, roughness: 0.8 });
+const barnTrimMat = new THREE.MeshStandardMaterial({ color: 0xf2ede2, roughness: 0.7 });
+const barnRoofMat = new THREE.MeshStandardMaterial({ color: 0x4a3a35, roughness: 0.75 });
+const hayMat      = new THREE.MeshStandardMaterial({ color: 0xdcb44e, roughness: 1 });
+const twineMat    = new THREE.MeshStandardMaterial({ color: 0x9a7432, roughness: 1 });
+const barnLanternMat = new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 1 });
+const barn = new THREE.Group();
+let barnDoorL, barnDoorR, barnLight;
+{
+  const W = BARN.w, D = BARN.d, H = BARN_H, T = BARN_T;
+  const box = (w, h, d, mat, x, y, z, parent = barn) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  // hollow walls: back, two sides, and a front with a tall doorway
+  box(W, H, T, barnRedMat, 0, H / 2, -D / 2 + T / 2);
+  for (const s of [-1, 1]) box(T, H, D, barnRedMat, s * (W / 2 - T / 2), H / 2, 0);
+  const sideW = (W - BARN_DW) / 2;
+  for (const s of [-1, 1]) box(sideW, H, T, barnRedMat, s * (BARN_DW / 2 + sideW / 2), H / 2, D / 2 - T / 2);
+  box(BARN_DW, H - BARN_DH, T, barnRedMat, 0, BARN_DH + (H - BARN_DH) / 2, D / 2 - T / 2);
+
+  // gambrel attic: a solid gable block, red on both ends
+  const prof = [[-W / 2, 0], [-BARN_KNEE_X, BARN_KNEE_Y], [0, BARN_RIDGE], [BARN_KNEE_X, BARN_KNEE_Y], [W / 2, 0]];
+  const shape = new THREE.Shape();
+  shape.moveTo(prof[0][0], prof[0][1]);
+  for (let i = 1; i < prof.length; i++) shape.lineTo(prof[i][0], prof[i][1]);
+  shape.closePath();
+  const atticGeo = new THREE.ExtrudeGeometry(shape, { depth: D, bevelEnabled: false });
+  atticGeo.translate(0, 0, -D / 2);
+  const attic = new THREE.Mesh(atticGeo, barnRedMat);
+  attic.position.y = H;
+  attic.castShadow = true;
+  barn.add(attic);
+
+  // roof: four shingled slabs following the profile, snow on the gentle upper slopes
+  const RT = 0.04, RD = D + 0.18;
+  for (let i = 0; i < 4; i++) {
+    const [x0, y0] = prof[i], [x1, y1] = prof[i + 1];
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+    const ux = dx / len, uy = dy / len, nx = -uy, ny = ux; // along the slope / outward normal
+    const eave = i === 0 ? -1 : i === 3 ? 1 : 0;           // which end overhangs the wall
+    const ext = 0.1;
+    const cx = (x0 + x1) / 2 + ux * eave * ext / 2 + nx * RT / 2;
+    const cy = H + (y0 + y1) / 2 + uy * eave * ext / 2 + ny * RT / 2;
+    const slab = box(len + 0.03 + (eave ? ext : 0), RT, RD, barnRoofMat, cx, cy, 0);
+    slab.rotation.z = Math.atan2(dy, dx);
+    if (i === 1 || i === 2) {
+      const cover = box(len + 0.02, 0.035, RD - 0.03, snowMat, cx + nx * (RT / 2 + 0.017), cy + ny * (RT / 2 + 0.017), 0);
+      cover.rotation.z = Math.atan2(dy, dx);
+    }
+  }
+  box(0.1, 0.05, RD, snowMat, 0, H + BARN_RIDGE + 0.075, 0); // snow along the ridge
+
+  // white trim: corner boards and a frame around the doorway
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, H, 0.05, barnTrimMat, sx * W / 2, H / 2, sz * D / 2);
+  for (const s of [-1, 1]) box(0.04, BARN_DH + 0.04, 0.03, barnTrimMat, s * (BARN_DW / 2 + 0.02), (BARN_DH + 0.04) / 2, D / 2 + 0.01);
+  box(BARN_DW + 0.08, 0.04, 0.03, barnTrimMat, 0, BARN_DH + 0.02, D / 2 + 0.01);
+
+  // two hinged door leaves, red with a white frame and an X brace in each half
+  function makeBarnDoor(side) { // side -1: hinged at the left jamb, +1: at the right
+    const pivot = new THREE.Group();
+    pivot.position.set(side * BARN_DW / 2, 0, D / 2 + 0.035);
+    const lw = BARN_DW / 2 - 0.006, lh = BARN_DH - 0.02;
+    const cx = -side * lw / 2; // the leaf reaches from the hinge to the middle
+    box(lw, lh, 0.03, barnRedMat, cx, 0.01 + lh / 2, 0, pivot);
+    const f = 0.03, zf = 0.02;
+    for (const y of [0.01 + f / 2, 0.01 + lh / 2, 0.01 + lh - f / 2]) box(lw, f, 0.012, barnTrimMat, cx, y, zf, pivot);
+    for (const xs of [-1, 1]) box(f, lh, 0.012, barnTrimMat, cx + xs * (lw / 2 - f / 2), 0.01 + lh / 2, zf, pivot);
+    const iw = lw - 2 * f, ih = (lh - 3 * f) / 2;
+    const dl = Math.hypot(iw, ih), ang = Math.atan2(ih, iw);
+    for (const k of [0, 1]) {
+      const cy = 0.01 + f + ih / 2 + k * (ih + f);
+      box(dl, 0.022, 0.012, barnTrimMat, cx, cy, zf - 0.002, pivot).rotation.z = ang;
+      box(dl, 0.022, 0.012, barnTrimMat, cx, cy, zf + 0.002, pivot).rotation.z = -ang;
+    }
+    box(0.015, 0.08, 0.015, darkMat, -side * (lw - 0.04), 0.45, 0.035, pivot); // handle
+    barn.add(pivot);
+    return pivot;
+  }
+  barnDoorL = makeBarnDoor(-1);
+  barnDoorR = makeBarnDoor(1);
+
+  // hayloft door in the gable with hay spilling over the sill, a hoist beam
+  // under the ridge, and a lucky golden horseshoe
+  const loftY = H + 0.17;
+  box(0.28, 0.28, 0.02, barnTrimMat, 0, loftY, D / 2 + 0.008);
+  box(0.21, 0.21, 0.024, new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 1 }), 0, loftY, D / 2 + 0.01);
+  const loftHay = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), hayMat);
+  loftHay.scale.set(1, 0.35, 0.45);
+  loftHay.position.set(0, loftY - 0.09, D / 2 + 0.025);
+  barn.add(loftHay);
+  box(0.04, 0.04, 0.22, woodMat, 0, H + BARN_RIDGE - 0.08, D / 2 + 0.08);
+  const shoe = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.009, 6, 14, Math.PI * 1.35), goldMat);
+  shoe.rotation.z = -1.175 * Math.PI; // opening up, so the luck stays in
+  shoe.position.set(0, loftY + 0.02, D / 2 + 0.034);
+  barn.add(shoe);
+
+  // lantern over the doors: lights up at dusk with the street lamps
+  box(0.02, 0.02, 0.1, darkMat, 0, H - 0.025, D / 2 + 0.05);
+  const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.04, 8), darkMat);
+  lanternCap.position.set(0, H - 0.045, D / 2 + 0.1);
+  barn.add(lanternCap);
+  const lanternBulb = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), barnLanternMat);
+  lanternBulb.position.set(0, H - 0.085, D / 2 + 0.1);
+  barn.add(lanternBulb);
+  barnLight = new THREE.PointLight(0xffb066, 0, 2.5, 2);
+  barnLight.position.set(0, H - 0.1, D / 2 + 0.16);
+  barn.add(barnLight);
+
+  // christmas lights: one string of coloured bulbs looping round the barn, up and over
+  // the gambrel gable front and back and scalloped under both eaves; the wire is tucked
+  // just under the roof's overhang and the bulbs hang from it
+  {
+    const EX = 0.645, EY = H - 0.135;  // under the eave tips, clear of the corner boards
+    const GZ = D / 2 + 0.075;          // inside the gable overhang, in front of the hayloft door
+    const gable = z => [[-EX, EY], [-BARN_KNEE_X, H + BARN_KNEE_Y - 0.035], [0, H + BARN_RIDGE - 0.035],
+      [BARN_KNEE_X, H + BARN_KNEE_Y - 0.035], [EX, EY]].map(([x, y]) => new THREE.Vector3(x, y, z));
+    // front gable left to right, down the right eave, back gable, and home along the left eave;
+    // bulbs are centred on each leg, so the pair at the front ridge straddle the hoist beam
+    hangStringLights(barn, [
+      gable(GZ),
+      [new THREE.Vector3(EX, EY, GZ), new THREE.Vector3(EX, EY, -GZ)],
+      gable(-GZ).reverse(),
+      [new THREE.Vector3(-EX, EY, -GZ), new THREE.Vector3(-EX, EY, GZ)],
+    ]);
+  }
+
+  // inside: a straw floor, a manger full of hay, and bales stacked in the corner
+  box(W - 2 * T, 0.012, D - 2 * T, new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 1 }), 0, 0.006, 0);
+  box(0.16, 0.26, 0.46, woodMat, W / 2 - T - 0.08, 0.13, -0.06);
+  const mangerHay = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), hayMat);
+  mangerHay.scale.set(0.75, 0.55, 2.1);
+  mangerHay.position.set(W / 2 - T - 0.08, 0.26, -0.06);
+  barn.add(mangerHay);
+  const strawPile = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), hayMat);
+  strawPile.scale.set(1, 0.35, 0.8);
+  strawPile.position.set(-0.36, 0.01, 0.24);
+  barn.add(strawPile);
+  const bale = (x, y, z, ry, snowy = false) => {
+    const g = new THREE.Group();
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.15), hayMat);
+    b.castShadow = b.receiveShadow = true;
+    g.add(b);
+    for (const s of [-1, 1]) {
+      const tw = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.134, 0.154), twineMat);
+      tw.position.x = s * 0.06;
+      g.add(tw);
+    }
+    if (snowy) {
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.025, 0.14), snowMat);
+      cap.position.y = 0.075;
+      g.add(cap);
+    }
+    g.position.set(x, y + 0.065, z);
+    g.rotation.y = ry;
+    barn.add(g);
+  };
+  bale(-0.42, 0, -0.335, 0.05);
+  bale(-0.42, 0.13, -0.335, -0.08);
+  bale(-0.15, 0, -0.34, 0.02);
+  // a couple more waiting outside by the wall, dusted with snow
+  bale(-0.76, 0, 0.24, Math.PI / 2 + 0.1);
+  bale(-0.76, 0.13, 0.26, Math.PI / 2 - 0.06, true);
+  bale(-0.78, 0, 0.0, Math.PI / 2 - 0.04, true);
+
+  barn.position.set(BARN.cx, BARN_BASE_Y - 0.005, BARN.cz);
+  barn.rotation.y = BARN_ROT;
+  village.add(barn);
+}
+occupy(BARN.cx, BARN.cz, 0.85);
+
+// ---------- a yellow oldtimer with red spoked wheels ----------
+// an early brass-era touring car with a black canopy top, parked for the
+// winter beside the hut on the front right, nose toward the square
+const OLDIE = { a: 0.5, r: 2.25 };
+OLDIE.x = Math.cos(OLDIE.a) * OLDIE.r;
+OLDIE.z = Math.sin(OLDIE.a) * OLDIE.r;
+const oldie = new THREE.Group();
+oldie.rotation.order = 'YXZ';
+{
+  const yellow  = new THREE.MeshStandardMaterial({ color: 0xf2c418, roughness: 0.35, metalness: 0.2 });
+  const yellowD = yellow.clone(); yellowD.side = THREE.DoubleSide; // the open fender shells
+  const red     = new THREE.MeshStandardMaterial({ color: 0xc81e28, roughness: 0.45, metalness: 0.1 });
+  const tire    = new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.95 });
+  const black   = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.85 });
+  const leather = new THREE.MeshStandardMaterial({ color: 0x5a1f1a, roughness: 0.7 });
+  const glassM  = new THREE.MeshStandardMaterial({ color: 0xcfe6f2, roughness: 0.1, transparent: true, opacity: 0.35 });
+  const lensM   = new THREE.MeshStandardMaterial({ color: 0xfff6d8, roughness: 0.2, emissive: 0x332a10 });
+  const tailM   = new THREE.MeshStandardMaterial({ color: 0xaa1111, emissive: 0x440000 });
+  const part = (geo, mat, x, y, z, parent = oldie) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+  const cube = (w, h, d, mat, x, y, z, parent) => part(new THREE.BoxGeometry(w, h, d), mat, x, y, z, parent);
+
+  // tall, skinny wheels: black tyre, red rim, ten red wooden spokes, brass hub cap
+  const WR = 0.085, TRACK = 0.11, FRONT_Z = 0.15, REAR_Z = -0.17;
+  for (const sx of [-1, 1]) for (const wz of [FRONT_Z, REAR_Z]) {
+    const w = new THREE.Group();
+    w.position.set(sx * TRACK, WR, wz);
+    part(new THREE.TorusGeometry(WR - 0.012, 0.012, 8, 24), tire, 0, 0, 0, w).rotation.y = Math.PI / 2;
+    part(new THREE.TorusGeometry(WR - 0.024, 0.006, 6, 24), red, 0, 0, 0, w).rotation.y = Math.PI / 2;
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2;
+      part(new THREE.BoxGeometry(0.007, WR - 0.024, 0.009), red, 0, Math.cos(a) * (WR - 0.024) / 2, Math.sin(a) * (WR - 0.024) / 2, w).rotation.x = a;
+    }
+    part(new THREE.CylinderGeometry(0.016, 0.016, 0.03, 10), red, 0, 0, 0, w).rotation.z = Math.PI / 2;
+    part(new THREE.CylinderGeometry(0.009, 0.009, 0.036, 10), goldMat, 0, 0, 0, w).rotation.z = Math.PI / 2;
+    oldie.add(w);
+    // a sweeping yellow fender over each wheel
+    const fender = part(new THREE.CylinderGeometry(WR + 0.012, WR + 0.012, 0.05, 14, 1, true, 0.3, Math.PI - 0.6),
+      yellowD, sx * TRACK, WR, wz);
+    fender.rotation.z = Math.PI / 2;
+  }
+  // running boards between the fenders, and the frame
+  for (const sx of [-1, 1]) cube(0.05, 0.01, 0.135, black, sx * 0.12, 0.11, -0.01);
+  cube(0.12, 0.025, 0.46, black, 0, 0.1, -0.01);
+
+  // brass radiator, yellow hood and cowl, and the open tub with leather seats
+  cube(0.145, 0.125, 0.022, goldMat, 0, 0.185, 0.26);
+  cube(0.11, 0.095, 0.024, black, 0, 0.185, 0.262);
+  part(new THREE.CylinderGeometry(0.012, 0.012, 0.02, 10), goldMat, 0, 0.257, 0.26);
+  cube(0.13, 0.09, 0.13, yellow, 0, 0.175, 0.185);
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) cube(0.003, 0.045, 0.008, black, sx * 0.066, 0.175, 0.15 + i * 0.024);
+  cube(0.18, 0.11, 0.045, yellow, 0, 0.185, 0.1);
+  cube(0.21, 0.12, 0.29, yellow, 0, 0.19, -0.075);
+  for (const sx of [-1, 1]) {
+    for (const lz of [0.035, -0.075]) cube(0.003, 0.09, 0.004, black, sx * 0.1055, 0.19, lz); // door seams
+    cube(0.004, 0.006, 0.02, goldMat, sx * 0.107, 0.225, -0.06);                            // handle
+  }
+  for (const [cz, bz, bh] of [[0.0, -0.045, 0.08], [-0.14, -0.19, 0.09]]) {
+    cube(0.19, 0.025, 0.08, leather, 0, 0.262, cz);
+    cube(0.19, bh, 0.022, leather, 0, 0.25 + bh / 2, bz);
+  }
+  // steering wheel on the left, brass bulb horn, windscreen in a brass frame
+  const steer = part(new THREE.TorusGeometry(0.032, 0.005, 6, 16), black, 0.05, 0.31, 0.06);
+  steer.rotation.x = -Math.PI / 2 + 0.6;
+  part(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 6), black, 0.05, 0.275, 0.085).rotation.x = 0.6;
+  part(new THREE.ConeGeometry(0.012, 0.05, 10, 1, true), goldMat, 0.115, 0.24, 0.135).rotation.x = -Math.PI / 2;
+  part(new THREE.SphereGeometry(0.012, 8, 6), black, 0.115, 0.24, 0.1);
+  for (const sx of [-1, 1]) cube(0.008, 0.13, 0.008, goldMat, sx * 0.09, 0.305, 0.115);
+  cube(0.19, 0.008, 0.008, goldMat, 0, 0.37, 0.115);
+  cube(0.17, 0.12, 0.003, glassM, 0, 0.305, 0.115).castShadow = false;
+  // black canopy top on four posts, with last night's snow on it
+  for (const sx of [-1, 1]) for (const pz of [0.11, -0.21])
+    part(new THREE.CylinderGeometry(0.005, 0.005, 0.19, 6), black, sx * 0.1, 0.345, pz);
+  cube(0.23, 0.012, 0.36, black, 0, 0.445, -0.05);
+  cube(0.21, 0.022, 0.33, snowMat, 0, 0.462, -0.05);
+  const roofSnow = part(new THREE.SphereGeometry(0.1, 12, 8), snowMat, 0, 0.47, -0.06);
+  roofSnow.scale.set(1, 0.18, 1.5);
+  cube(0.12, 0.008, 0.1, snowMat, 0, 0.224, 0.19); // and a dusting on the hood
+  // brass headlamps, a starting crank, and a little red tail lamp
+  for (const sx of [-1, 1]) {
+    part(new THREE.CylinderGeometry(0.02, 0.02, 0.03, 12), goldMat, sx * 0.095, 0.215, 0.245).rotation.x = Math.PI / 2;
+    part(new THREE.CircleGeometry(0.016, 12), lensM, sx * 0.095, 0.215, 0.261);
+    cube(0.006, 0.05, 0.006, black, sx * 0.095, 0.18, 0.245);
+  }
+  part(new THREE.CylinderGeometry(0.004, 0.004, 0.035, 6), black, 0, 0.13, 0.285).rotation.x = Math.PI / 2;
+  cube(0.004, 0.03, 0.004, black, 0, 0.117, 0.3);
+  cube(0.02, 0.02, 0.012, tailM, -0.09, 0.2, -0.226);
+
+  // nose toward the square, tipped to sit on the sloping snow on all four wheels
+  const yaw = Math.atan2(-OLDIE.x, -OLDIE.z);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const yF = groundY(OLDIE.x + fx * FRONT_Z, OLDIE.z + fz * FRONT_Z);
+  const yR = groundY(OLDIE.x + fx * REAR_Z, OLDIE.z + fz * REAR_Z);
+  oldie.position.set(OLDIE.x, (yF + yR) / 2 - 0.005, OLDIE.z);
+  oldie.rotation.set(-Math.atan2(yF - yR, FRONT_Z - REAR_Z), yaw, 0);
+  village.add(oldie);
+}
+occupy(OLDIE.x, OLDIE.z, 0.45);
+
+// ---------- pine trees (small, scattered) ----------
+function makeTree(scale = 1) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.2, 8), woodMat);
+  trunk.position.y = 0.1;
+  g.add(trunk);
+  const tiers = 3 + Math.floor(Math.random() * 2);
+  for (let i = 0; i < tiers; i++) {
+    const r = 0.3 - i * 0.06;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, 0.34, 8),
+      new THREE.MeshStandardMaterial({ color: pick([0x1e5c2e, 0x2a6b38, 0x174a26]), roughness: 0.8 }));
+    cone.position.y = 0.28 + i * 0.2;
+    cone.castShadow = true;
+    g.add(cone);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, 0.11, 8), snowMat);
+    cap.position.y = 0.28 + i * 0.2 + 0.13;
+    g.add(cap);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+let placed = 0, tries = 0;
+while (placed < 22 && tries < 200) {
+  tries++;
+  const a = Math.random() * Math.PI * 2;
+  const r = rand(2.15, 2.95);
+  const tx = Math.cos(a) * r, tz = Math.sin(a) * r;
+  if (!spotFree(tx, tz, 0.45)) continue;
+  // keep the unicorn's path behind the houses clear of trees
+  const ang = (Math.atan2(tz, tx) + Math.PI * 2) % (Math.PI * 2);
+  if (ang > 3.3 && ang < 6.1) continue;
+  occupy(tx, tz, 0.4);
+  const t = makeTree(rand(0.55, 1.1));
+  t.position.set(tx, groundY(tx, tz) - 0.02, tz);
+  t.rotation.y = Math.random() * Math.PI;
+  village.add(t);
+  placed++;
+}
+
+// outer forest: pines on and around the ski hill and the outer ring,
+// keeping clear of the lake, the carnival and the chairlift cable
+let outerPlaced = 0, outerTries = 0;
+while (outerPlaced < 34 && outerTries < 400) {
+  outerTries++;
+  const a = Math.random() * Math.PI * 2;
+  const rr = rand(3.25, 4.75);
+  const tx = Math.cos(a) * rr, tz = Math.sin(a) * rr;
+  if (!spotFree(tx, tz, 0.42)) continue;
+  if (distToLift(tx, tz) < 0.35) continue;
+  if (distToRun(tx, tz) < 0.5) continue;
+  occupy(tx, tz, 0.4);
+  const tree = makeTree(rand(0.5, 1.0));
+  tree.position.set(tx, groundY(tx, tz) - 0.02, tz);
+  tree.rotation.y = Math.random() * Math.PI;
+  village.add(tree);
+  outerPlaced++;
+}
+
+// ---------- lampposts ----------
+const lamps = [], lampBulbMats = [], lampGlows = [];
+// one lamp between each pair of houses, so none of them ends up inside a roof
+for (let i = 0; i < houseAngles.length; i++) {
+  const a0 = houseAngles[i];
+  const a1 = houseAngles[(i + 1) % houseAngles.length] + (i === houseAngles.length - 1 ? Math.PI * 2 : 0);
+  const a = (a0 + a1) / 2;
+  const lx = Math.cos(a) * 1.52, lz = Math.sin(a) * 1.52; // nudged outward to clear the jeep's ring road
+  const g = new THREE.Group();
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.06, 8), darkMat);
+  foot.position.y = 0.03;
+  g.add(foot);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.72, 8), darkMat);
+  pole.position.y = 0.4;
+  g.add(pole);
+  const arm = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 8, 12, Math.PI), darkMat);
+  arm.position.y = 0.76;
+  g.add(arm);
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffb040, emissiveIntensity: 4 });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 12), bulbMat);
+  bulb.position.y = 0.82;
+  g.add(bulb);
+  lampBulbMats.push(bulbMat);
+  // warm pool of light on the snow beneath the lamp (streets light up at night)
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0xffc46a, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20), glowMat);
+  glow.rotation.x = -Math.PI / 2;
+  glow.position.y = 0.03;
+  g.add(glow);
+  lampGlows.push(glowMat);
+  const snowOnLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), snowMat);
+  snowOnLamp.scale.y = 0.5;
+  snowOnLamp.position.y = 0.87;
+  g.add(snowOnLamp);
+  const l = new THREE.PointLight(0xffb066, 2, 3, 2);
+  l.position.y = 0.82;
+  g.add(l);
+  lamps.push(l);
+  g.position.set(lx, groundY(lx, lz) - 0.02, lz);
+  village.add(g);
+  occupy(lx, lz, 0.15);
+}
+
+// ---------- festive string lights between the lampposts ----------
+const festiveBulbs = [];
+{
+  const bulbGeo = new THREE.SphereGeometry(0.028, 8, 8);
+  const colors = [0xff5566, 0xffcc44, 0x55dd77, 0x55aaff, 0xff88cc, 0xffaa55];
+  const lampPos = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    const lx = Math.cos(a) * 1.45, lz = Math.sin(a) * 1.45;
+    lampPos.push(new THREE.Vector3(lx, groundY(lx, lz) - 0.02 + 0.82, lz));
+  }
+  for (let i = 0; i < 6; i++) {
+    const p1 = lampPos[i], p2 = lampPos[(i + 1) % 6];
+    const N = 12;
+    const pts = [];
+    for (let k = 0; k <= N; k++) {
+      const f = k / N;
+      const p = p1.clone().lerp(p2, f);
+      p.y -= Math.sin(f * Math.PI) * 0.12; // sag of the wire (shallow enough for the jeep to pass under)
+      pts.push(p);
+    }
+    const wire = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.006, 4), darkMat);
+    village.add(wire);
+    for (let k = 1; k < N; k++) {
+      const f = k / N;
+      const p = p1.clone().lerp(p2, f);
+      p.y -= Math.sin(f * Math.PI) * 0.12 + 0.035;
+      const c = colors[(i * 3 + k) % colors.length];
+      const mat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0, roughness: 0.4 });
+      const b = new THREE.Mesh(bulbGeo, mat);
+      b.position.copy(p);
+      village.add(b);
+      festiveBulbs.push({ mat, phase: (i * N + k) * 0.7 });
+    }
+  }
+}
+
+// ---------- people ----------
+function makePerson({ coat, pants, hatType, skin = 0xffd9b3, scarfColor = null }) {
+  const g = new THREE.Group();
+  g.rotation.order = 'YXZ'; // so a forward lean follows the facing direction
+  const coatMat = new THREE.MeshStandardMaterial({ color: coat, roughness: 0.7 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: pants, roughness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.6 });
+
+  // legs (pivot at hip)
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(s * 0.035, 0.12, 0);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.09, 4, 8), pantsMat);
+    leg.position.y = -0.06;
+    hip.add(leg);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.07), darkMat);
+    boot.position.set(0, -0.115, 0.01);
+    hip.add(boot);
+    g.add(hip);
+    legs.push(hip);
+  }
+
+  // body
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.15, 4, 8), coatMat);
+  body.position.y = 0.24;
+  body.castShadow = true;
+  g.add(body);
+  // coat buttons
+  for (let i = 0; i < 3; i++) {
+    const btn = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), goldMat);
+    btn.position.set(0, 0.3 - i * 0.05, 0.068);
+    g.add(btn);
+  }
+  // scarf
+  if (scarfColor !== null) {
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 8, 14),
+      new THREE.MeshStandardMaterial({ color: scarfColor, roughness: 0.8 }));
+    scarf.rotation.x = Math.PI / 2;
+    scarf.position.y = 0.35;
+    g.add(scarf);
+  }
+  // arms (pivot at shoulder)
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(s * 0.075, 0.31, 0);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.1, 4, 8), coatMat);
+    arm.position.y = -0.06;
+    shoulder.add(arm);
+    const mitten = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8),
+      new THREE.MeshStandardMaterial({ color: scarfColor ?? 0xcc2233 }));
+    mitten.position.y = -0.12;
+    shoulder.add(mitten);
+    g.add(shoulder);
+    arms.push(shoulder);
+  }
+  // head
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), skinMat);
+  head.position.y = 0.42;
+  g.add(head);
+  // rosy cheeks
+  for (const s of [-1, 1]) {
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6),
+      new THREE.MeshStandardMaterial({ color: 0xff9999 }));
+    cheek.position.set(s * 0.03, 0.41, 0.05);
+    g.add(cheek);
+  }
+  // eyes: white sclera with a dark pupil, looking forward (+z)
+  for (const s of [-1, 1]) {
+    const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+    eyeWhite.position.set(s * 0.024, 0.435, 0.05);
+    g.add(eyeWhite);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 6),
+      new THREE.MeshStandardMaterial({ color: 0x2a2320, roughness: 0.3 }));
+    pupil.position.set(s * 0.024, 0.435, 0.061);
+    g.add(pupil);
+  }
+  // nose
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xf0a880, roughness: 0.6 }));
+  nose.position.set(0, 0.418, 0.06);
+  g.add(nose);
+  // smiling mouth (half torus, open side up)
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0035, 6, 10, Math.PI),
+    new THREE.MeshStandardMaterial({ color: 0x8a4438, roughness: 0.6 }));
+  mouth.position.set(0, 0.404, 0.054);
+  mouth.rotation.z = Math.PI;
+  mouth.rotation.x = -0.25; // hug the curve of the head
+  g.add(mouth);
+  // hair: a cap over the crown and nape, swept back so the face stays clear;
+  // it peeks out from under every hat, and hatless villagers may get a bun
+  const hairColors = [0x2a2320, 0x4a3222, 0x6b4a2f, 0x9a7b4f, 0xc9a24e, 0x8a2f1f, 0x888888];
+  const hairMat = new THREE.MeshStandardMaterial({ color: pick(hairColors), roughness: 0.9 });
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.0625, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    hairMat);
+  hair.position.y = 0.423;
+  hair.rotation.x = -0.5;
+  hair.castShadow = true;
+  g.add(hair);
+  if (hatType === 'none' && Math.random() < 0.55) {
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.027, 8, 8), hairMat);
+    bun.position.set(0, 0.45, -0.06);
+    g.add(bun);
+  }
+  // hats
+  if (hatType === 'santa') {
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 8, 14), snowMat);
+    brim.rotation.x = Math.PI / 2;
+    brim.position.y = 0.46;
+    g.add(brim);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 10),
+      new THREE.MeshStandardMaterial({ color: 0xcc2233 }));
+    cone.position.y = 0.53;
+    cone.rotation.z = 0.15;
+    g.add(cone);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), snowMat);
+    pom.position.set(-0.02, 0.6, 0);
+    g.add(pom);
+  } else if (hatType === 'beanie') {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0645, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: pick([0x2266cc, 0x33aa55, 0xdd8833]) }));
+    cap.position.y = 0.44;
+    g.add(cap);
+    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), snowMat);
+    pom.position.y = 0.51;
+    g.add(pom);
+  } else if (hatType === 'tophat') {
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.012, 14), darkMat);
+    brim.position.y = 0.47;
+    g.add(brim);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 14), darkMat);
+    top.position.y = 0.52;
+    g.add(top);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 14),
+      new THREE.MeshStandardMaterial({ color: 0xcc2233 }));
+    band.position.y = 0.48;
+    g.add(band);
+  }
+  // per-person material clones so each villager can fade independently
+  // (some materials are shared, e.g. buttons/boots)
+  const matMap = new Map();
+  g.traverse(o => {
+    if (o.isMesh) {
+      let m = matMap.get(o.material);
+      if (!m) {
+        m = o.material.clone();
+        m.transparent = true;
+        matMap.set(o.material, m);
+      }
+      o.material = m;
+    }
+  });
+  g.userData.mats = [...matMap.values()];
+  return { group: g, legs, arms };
+}
+
+// walkers on paths around the church
+const walkers = [];
+const coatPalette = [
+  [0x2266cc, 0x223355], [0xcc3344, 0x552222], [0x33aa55, 0x225533],
+  [0xaa66cc, 0x442255], [0xdd8833, 0x553311], [0x33aaaa, 0x225555],
+  [0xcc6699, 0x552244], [0x8899ee, 0x334477], [0xbb4455, 0x441122]
+];
+const hatTypes = ['santa', 'beanie', 'tophat', 'beanie', 'santa', 'none'];
+for (let i = 0; i < 10; i++) {
+  const [coat, pants] = coatPalette[i % coatPalette.length];
+  const p = makePerson({
+    coat, pants,
+    hatType: hatTypes[i % hatTypes.length],
+    skin: pick([0xffd9b3, 0xf1c27d, 0x8d5524, 0xffe0bd]),
+    scarfColor: pick([0xcc2233, 0x22aa55, 0xdd8833, 0x3388ff, null])
+  });
+  // Object.assign, not replacement — makePerson stored the fade materials in userData
+  Object.assign(p.group.userData, {
+    kind: 'walk',
+    radius: rand(0.7, 1.02), // kept clear of the hut gables and the jeep's ring road
+    speed: rand(0.25, 0.6) * (Math.random() < 0.5 ? 1 : -1),
+    angle: Math.random() * Math.PI * 2,
+    phase: Math.random() * Math.PI * 2
+  });
+  walkers.push(p.group);
+  village.add(p.group);
+}
+
+// two kids building the snowman (standing, slight idle sway)
+for (const [ang, dist] of [[2.5, 0.42], [3.6, 0.4]]) {
+  const kid = makePerson({
+    coat: pick([0xdd5533, 0x33aa88]), pants: 0x334466,
+    hatType: 'beanie', scarfColor: 0xffcc33
+  });
+  const kx = smX + Math.cos(ang) * dist, kz = smZ + Math.sin(ang) * dist;
+  kid.group.position.set(kx, groundY(kx, kz) - 0.01, kz);
+  kid.group.rotation.y = Math.atan2(smX - kx, smZ - kz);
+  Object.assign(kid.group.userData, { kind: 'idle', phase: Math.random() * 6, basePos: new THREE.Vector3(kx, 0, kz) });
+  walkers.push(kid.group);
+  village.add(kid.group);
+}
+// staggered curfew: in the evening each villager walks to their own house
+// (several villagers share one house), and comes back out in the morning
+walkers.forEach((w, i) => {
+  w.userData.homeAt = 0.1 + (i / walkers.length) * 0.73;
+  w.userData.homeIdx = houseOnlyIdx[i % houseOnlyIdx.length];
+  w.userData.mode = 'out';
+  w.userData.fade = 1;
+  w.userData.walkPhase = Math.random() * 6;
+  w.userData.waypoints = []; // vendors get their own route later
+  w.userData.wpIdx = 0;
+});
+
+// two vendors selling at the market stands: they serve behind the counters
+// by day and walk home to one of the real houses at night
+const vendors = [];
+// each vendor lives in the house right next to their stand (slots 2 and 6)
+[[0, 2], [1, 6]].forEach(([si, homeI], k) => {
+  const v = makePerson({
+    coat: si === 0 ? 0x8a3322 : 0x226644,
+    pants: 0x333344,
+    hatType: si === 0 ? 'santa' : 'beanie',
+    scarfColor: 0xffcc33
+  });
+  const u = v.group.userData;
+  u.kind = 'vendor';
+  u.stallIdx = si;
+  u.homeIdx = homeI;
+  u.homeAt = 0.72 + k * 0.08; // the stands close a little earlier than the houses
+  u.mode = 'out';
+  u.fade = 1;
+  u.walkPhase = 0;
+  u.phase = Math.random() * 6;
+  u.stallPos = new THREE.Vector3();
+  u.stallRotY = 0;
+  u.waypoints = [];
+  u.wpIdx = 0;
+  village.add(v.group);
+  vendors.push(v.group);
+  walkers.push(v.group);
+});
+scene.updateMatrixWorld(true);
+for (const vg of vendors) {
+  const u = vg.userData;
+  const stall = stands[u.stallIdx];
+  // stand behind the counter, facing the street
+  const p = stall.localToWorld(new THREE.Vector3(0, 0, -0.37));
+  village.worldToLocal(p);
+  u.stallPos.copy(p);
+  u.stallRotY = stall.rotation.y;
+  vg.position.set(p.x, groundY(p.x, p.z) + 0.01, p.z);
+  vg.rotation.y = u.stallRotY;
+
+  // route that never crosses the stand: first step around it tangentially,
+  // then slip through the gap between the buildings to the door of the house
+  const home = houseGroups[u.homeIdx];
+  const aStall = Math.atan2(stall.position.z, stall.position.x);
+  const dir = Math.atan2(home.position.z, home.position.x) - aStall > 0 ? 1 : -1;
+  const wpCandidates = [0.45, 0.62, 0.35].map(off => {
+    const a = aStall + dir * off;
+    return new THREE.Vector3(Math.cos(a) * 2.45, 0, Math.sin(a) * 2.45);
+  });
+  const wp1 = wpCandidates.find(v3 => spotFree(v3.x, v3.z, 0.35)) || wpCandidates[0];
+  const aGap = aStall + dir * 0.38;
+  const wp2 = new THREE.Vector3(Math.cos(aGap) * 1.72, 0, Math.sin(aGap) * 1.72);
+  u.waypoints = [wp1, wp2];
+}
+
+// ---------- hill activity: five skiers looping lift -> slope -> lift ----------
+const hillFolk = [];
+function makeSkier() {
+  const [coat, pants] = pick(coatPalette);
+  const p = makePerson({ coat, pants, hatType: 'beanie', scarfColor: pick([0xcc2233, 0x22aa55, 0xffcc33]) });
+  // a pair of skis under the boots, plus poles
+  const skiMat = new THREE.MeshStandardMaterial({ color: 0xdd5522, roughness: 0.4 });
+  const skis = [];
+  for (const s of [-1, 1]) {
+    const ski = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.3), skiMat);
+    ski.position.set(s * 0.035, 0.005, 0.03);
+    p.group.add(ski);
+    skis.push(ski);
+    const poleSki = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.22, 4), darkMat);
+    poleSki.position.set(s * 0.1, 0.16, -0.04);
+    poleSki.rotation.x = 0.5;
+    p.group.add(poleSki);
+  }
+  village.add(p.group);
+  return { ...p, skis };
+}
+
+// five skiers, forever looping: chairlift up, carve down the run, trudge back
+// to the lift base and queue again — nobody ever disappears
+for (let i = 0; i < 5; i++) {
+  const p = makeSkier();
+  hillFolk.push({
+    group: p.group, legs: p.legs, arms: p.arms, skis: p.skis,
+    lane: (i % 2 ? 1 : -1) * rand(0.06, 0.24),
+    state: 'lift',
+    t: i / 5,                    // staggered along the cable
+    speedSki: rand(0.4, 0.55),   // run progress per second
+    phase: Math.random() * 6,
+    fade: 1,
+    sleepAt: rand(0.3, 0.95)     // staggered curfew, like the skaters
+  });
+}
+
+function hillFolkUpdate(dt, t) {
+  for (const f of hillFolk) {
+    const g = f.group;
+    // curfew: skiers fade out with the village and slip back in at dawn
+    const target = crowd > f.sleepAt ? 1 : 0;
+    f.fade += (target - f.fade) * Math.min(1, dt * 2.5);
+    if (f.fade < 0.02 && target === 0) { setPersonFade(g, 0); continue; }
+    setPersonFade(g, Math.min(1, f.fade));
+    if (f.state === 'lift') {
+      // ride the chair up the cable, sitting with legs dangling
+      f.t += dt * 0.09;
+      const p = liftA.clone().lerp(liftB, Math.min(f.t, 1));
+      g.position.set(p.x, p.y - 0.27, p.z); // hips on the seat
+      g.rotation.set(0, Math.atan2(liftB.x - liftA.x, liftB.z - liftA.z), 0);
+      const dangle = Math.sin(t * 2.5 + f.phase) * 0.12;
+      for (const l of f.legs) { l.rotation.x = -1.35 + dangle; l.rotation.z = 0; }
+      for (const a of f.arms) { a.rotation.x = -0.7; a.rotation.z = 0; }
+      for (let si = 0; si < 2; si++) f.skis[si].position.set(si ? 0.035 : -0.035, 0.09, 0.13);
+      if (f.t >= 1) { f.state = 'ski'; f.t = 0; f.lane = (Math.random() - 0.5) * 0.44; }
+      continue;
+    }
+    if (f.state === 'ski') {
+      // carve down the run: crouched, edging into each turn, poles swept back
+      f.t += dt * f.speedSki;
+      const u = Math.min(f.t, 1);
+      const turn = Math.sin(u * 7 + f.phase);
+      const lat = f.lane + turn * 0.1;
+      const bx = runStart.x + (runEnd.x - runStart.x) * u + runPerp.x * lat;
+      const bz = runStart.z + (runEnd.z - runStart.z) * u + runPerp.y * lat;
+      g.position.set(bx, groundY(bx, bz) + 0.01, bz);
+      const tx = runEnd.x - runStart.x + runPerp.x * Math.cos(u * 7 + f.phase) * 0.8;
+      const tz = runEnd.z - runStart.z + runPerp.y * Math.cos(u * 7 + f.phase) * 0.8;
+      g.rotation.set(0, Math.atan2(tx, tz), 0);
+      g.rotation.x = 0.32;               // crouch, leaning down the fall line
+      g.rotation.z = -turn * 0.16;       // lean onto the edges
+      for (const l of f.legs) { l.rotation.x = -0.22; l.rotation.z = 0; } // skis together
+      for (const a of f.arms) { a.rotation.x = -0.45 - turn * 0.12; a.rotation.z = 0; }
+      for (let si = 0; si < 2; si++) f.skis[si].position.set(si ? 0.035 : -0.035, 0.005, 0.03);
+      if (f.t >= 1) { f.state = 'walk'; f.t = 0; }
+      continue;
+    }
+    // trudge back to the lift base and re-queue
+    f.t += dt * 0.5;
+    if (f.t >= 1) { f.state = 'lift'; f.t = 0; continue; }
+    const wx = runEnd.x + (liftA.x - runEnd.x) * f.t;
+    const wz = runEnd.z + (liftA.z - runEnd.z) * f.t;
+    g.position.set(wx, groundY(wx, wz) + 0.01, wz);
+    g.rotation.set(0, Math.atan2(liftA.x - runEnd.x, liftA.z - runEnd.z), 0);
+    swingLimbs(g, f.t * 26 + f.phase, 0.5);
+    for (const a of f.arms) a.rotation.z = 0;
+  }
+}
+
+// ---------- skaters on the frozen lake ----------
+const skaters = [];
+for (let i = 0; i < 4; i++) {
+  const [coat, pants] = coatPalette[(i + 4) % coatPalette.length];
+  const p = makePerson({ coat, pants, hatType: i % 2 ? 'beanie' : 'none', scarfColor: pick([0xcc2233, 0x3388ff]) });
+  // skate blades: mounted on each boot so they swing with the leg
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xc0c8d8, metalness: 0.9, roughness: 0.2 });
+  for (const hip of p.legs) {
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.01, 0.12), bladeMat);
+    blade.position.set(0, -0.125, 0.005);
+    hip.add(blade);
+  }
+  // arms out a little for balance (arms[0] hangs on the -x side, so it opens with a negative z turn)
+  p.arms.forEach(a => { a.rotation.z = a === p.arms[0] ? -0.45 : 0.45; });
+  village.add(p.group);
+  skaters.push({
+    group: p.group,
+    legs: p.legs,
+    arms: p.arms,
+    r: rand(0.3, 0.72),
+    angle: Math.random() * Math.PI * 2,
+    speed: rand(0.5, 0.9) * (i % 2 ? 1 : -1),
+    phase: Math.random() * 6,
+    poseTimer: rand(2, 6), // countdown until the next arms-up flourish
+    pose: 0,               // > 0 while gliding with arms raised
+    fade: 1,
+    sleepAt: rand(0.3, 0.95) // staggered curfew: each skater calls it a night at a different hour
+  });
+}
+function skatersUpdate(dt, t) {
+  for (const s of skaters) {
+    // curfew: skaters fade out with the village and slip back in at dawn
+    const target = crowd > s.sleepAt ? 1 : 0;
+    s.fade += (target - s.fade) * Math.min(1, dt * 2.5);
+    if (s.fade < 0.02 && target === 0) { setPersonFade(s.group, 0); continue; }
+    setPersonFade(s.group, Math.min(1, s.fade));
+    s.angle += s.speed * dt;
+    const x = LAKE.cx + Math.cos(s.angle) * s.r;
+    const z = LAKE.cz + Math.sin(s.angle) * s.r;
+    // gentle bob on each stride
+    s.group.position.set(x, ICE_Y + 0.01 + Math.abs(Math.sin(t * 5 + s.phase)) * 0.008, z);
+    // face the direction of travel, front-on (the model looks down +z)
+    s.group.rotation.y = s.speed > 0 ? -s.angle : Math.PI - s.angle;
+    // lean into the circle, with a gentle sway
+    s.group.rotation.z = (s.speed > 0 ? -1 : 1) * 0.16 + Math.sin(t * 2 + s.phase) * 0.05;
+
+    // skating stride: legs alternate, the trailing leg kicks out for the push
+    const stride = Math.sin(t * 5 + s.phase);
+    s.legs[0].rotation.x = stride * 0.5;
+    s.legs[1].rotation.x = -stride * 0.5;
+    const push0 = Math.max(0, stride);   // leg 0 is the pushing leg
+    const push1 = Math.max(0, -stride);  // leg 1 is the pushing leg
+    s.legs[0].rotation.z = -push0 * 0.35 + push1 * 0.1;
+    s.legs[1].rotation.z = push1 * 0.35 - push0 * 0.1;
+
+    // occasional flourish: glide with both arms raised in a V. The arms always stay
+    // turned out to the sides, so they swing and rise beside the body, never through it
+    s.poseTimer -= dt;
+    if (s.poseTimer <= 0) { s.pose = 1.6; s.poseTimer = rand(4, 9); }
+    s.pose = Math.max(0, s.pose - dt);
+    const flourish = s.pose > 0 ? Math.min(1, s.pose * 4, (1.6 - s.pose) * 4) : 0;
+    const swing = stride * 0.55 * (1 - flourish); // arms counter-swing with the legs
+    const spread = 0.45 + smoothstep(0, 1, flourish) * 2.0; // out for balance .. up overhead
+    s.arms[0].rotation.x = swing - flourish * 0.3;
+    s.arms[1].rotation.x = -swing - flourish * 0.3;
+    s.arms[0].rotation.z = -spread;
+    s.arms[1].rotation.z = spread;
+  }
+}
+
+// ---------- unicorn with rainbow tail and mane ----------
+const rainbow = [0xff4455, 0xff9933, 0xffdd33, 0x55cc55, 0x4499ff, 0x9966ee];
+const uniWhite = new THREE.MeshStandardMaterial({ color: 0xfdfdfd, roughness: 0.45, emissive: 0xd8e0ff, emissiveIntensity: 0 });
+const unicorn = new THREE.Group();
+const uniLegs = [];
+const uniWings = []; // [left (+x), right (-x)]: magic wings, only out for its night flights
+let uniTail, uniHead;
+const hornLights = []; // the little gold & silver bulbs spiralling up its horn
+const uniWingMat = new THREE.MeshStandardMaterial({ color: 0xfbf9ff, roughness: 0.6, emissive: 0xc8b8ff, emissiveIntensity: 0.1 });
+const uniWingTipMats = rainbow.map(c => new THREE.MeshStandardMaterial({
+  color: new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.45), roughness: 0.5, emissive: c, emissiveIntensity: 0.1
+}));
+{
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.28, 4, 10), uniWhite);
+  body.rotation.x = Math.PI / 2;
+  body.position.y = 0.32;
+  body.castShadow = true;
+  unicorn.add(body);
+  // legs with hip pivots for the walking gait
+  for (const [lx, lz] of [[-0.07, 0.15], [0.07, 0.15], [-0.07, -0.15], [0.07, -0.15]]) {
+    const hip = new THREE.Group();
+    hip.position.set(lx, 0.28, lz);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.16, 4, 8), uniWhite);
+    leg.position.y = -0.11;
+    leg.castShadow = true;
+    hip.add(leg);
+    const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.035, 8), goldMat);
+    hoof.position.y = -0.2;
+    hip.add(hoof);
+    unicorn.add(hip);
+    uniLegs.push(hip);
+  }
+  // neck + head on a pivot at the withers, so the head can nod, doze and look around
+  uniHead = new THREE.Group();
+  const neck = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.16, 4, 8), uniWhite);
+  neck.position.set(0, 0.46, 0.16);
+  neck.rotation.x = 0.45;
+  uniHead.add(neck);
+  const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.09, 4, 8), uniWhite);
+  head.position.set(0, 0.56, 0.26);
+  head.rotation.x = Math.PI / 2 - 0.35;
+  head.castShadow = true;
+  uniHead.add(head);
+  // a long golden horn, wrapped in a spiral string of gold and silver
+  // christmas lights (the group's +y runs up the horn from its base)
+  const HORN_L = 0.24, HORN_R = 0.022;
+  const hornGroup = new THREE.Group();
+  hornGroup.position.set(0, 0.59, 0.263);
+  hornGroup.rotation.x = 0.7;
+  const horn = new THREE.Mesh(new THREE.ConeGeometry(HORN_R, HORN_L, 12), goldMat);
+  horn.position.y = HORN_L / 2;
+  horn.castShadow = true;
+  hornGroup.add(horn);
+  const wirePts = [];
+  const N_BULBS = 13, TURNS = 3.2;
+  for (let i = 0; i <= 60; i++) {
+    const f = i / 60, y = 0.01 + f * HORN_L * 0.86;
+    const rr = HORN_R * (1 - y / HORN_L) + 0.0015, a = f * TURNS * Math.PI * 2;
+    wirePts.push(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr));
+  }
+  hornGroup.add(new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), 80, 0.0016, 4, false),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a1c, metalness: 0.6, roughness: 0.4 })));
+  for (let i = 0; i < N_BULBS; i++) {
+    const f = (i + 0.5) / N_BULBS, y = 0.01 + f * HORN_L * 0.86;
+    const rr = HORN_R * (1 - y / HORN_L) + 0.005, a = f * TURNS * Math.PI * 2;
+    const gold = i % 2 === 0;
+    const mat = new THREE.MeshStandardMaterial({
+      color: gold ? 0xffd34d : 0xf4f6ff,
+      emissive: gold ? 0xffa820 : 0xbcd2ff,
+      emissiveIntensity: 1, metalness: 0.3, roughness: 0.25
+    });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.0075 - f * 0.002, 8, 6), mat);
+    bulb.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    hornGroup.add(bulb);
+    hornLights.push({ mat, i });
+  }
+  uniHead.add(hornGroup);
+  for (const s of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6), uniWhite);
+    ear.position.set(s * 0.03, 0.63, 0.22);
+    uniHead.add(ear);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 6), darkMat);
+    eye.position.set(s * 0.04, 0.57, 0.28);
+    uniHead.add(eye);
+  }
+  // rainbow mane along the crest of the neck
+  for (let i = 0; i < 6; i++) {
+    const f = i / 5;
+    const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.03 - f * 0.008, 8, 8),
+      new THREE.MeshStandardMaterial({ color: rainbow[i], roughness: 0.5 }));
+    tuft.position.set(0, 0.6 - f * 0.24, 0.2 - f * 0.14);
+    uniHead.add(tuft);
+  }
+  const pivot = new THREE.Vector3(0, 0.4, 0.13);
+  for (const c of uniHead.children) c.position.sub(pivot);
+  uniHead.position.copy(pivot);
+  unicorn.add(uniHead);
+  // rainbow tail
+  uniTail = new THREE.Group();
+  for (let i = 0; i < 6; i++) {
+    const f = i / 5;
+    const seg = new THREE.Mesh(new THREE.SphereGeometry(0.035 * (1 - f * 0.45), 8, 8),
+      new THREE.MeshStandardMaterial({ color: rainbow[(i + 2) % 6], roughness: 0.5 }));
+    seg.position.set(0, -f * 0.2, -f * 0.05);
+    uniTail.add(seg);
+  }
+  uniTail.position.set(0, 0.38, -0.24);
+  unicorn.add(uniTail);
+  // feathered wings at the shoulders: folded slim along its flanks while it walks, spread
+  // wide for its night flights (wing-local +x runs out from the shoulder, -z back to the
+  // trailing edge; poseUniWing and the animation set how far open they are)
+  const featherGeo = new THREE.SphereGeometry(1, 12, 6);
+  for (const s of [1, -1]) {
+    const wing = new THREE.Group();
+    wing.rotation.order = 'ZYX'; // sweep back (y) first, then raise / lower (z)
+    wing.position.set(s * 0.09, 0.43, 0.06);
+    const feathers = [];
+    // phiO / phiF: how far each feather fans back from the span when open / folded;
+    // off: distance out along its parent feather (for the coloured tips)
+    const feather = (mat, rx, rz, y, phiO, phiF, len, width, off = 0) => {
+      const m = new THREE.Mesh(featherGeo, mat);
+      m.scale.set(len / 2, 0.009, width);
+      m.castShadow = true;
+      wing.add(m);
+      feathers.push({ m, rx, rz, y, phiO, phiF, len, off });
+    };
+    // rounded leading edge
+    const arm = new THREE.Mesh(featherGeo, uniWingMat);
+    arm.scale.set(0.13, 0.024, 0.05);
+    arm.castShadow = true;
+    wing.add(arm);
+    // long primaries fanning back from the tip, each tipped in a pastel rainbow colour
+    for (let i = 0; i < 7; i++) {
+      const phiO = 0.1 + i * 0.21, phiF = 0.03 + i * 0.035, len = 0.24 - i * 0.016;
+      const rx = 0.21 - i * 0.03, rz = -0.015 - i * 0.008, y = -0.002 * i;
+      feather(uniWingMat, rx, rz, y, phiO, phiF, len, 0.032);
+      feather(uniWingTipMats[i % 6], rx, rz, y + 0.0008, phiO, phiF, 0.06, 0.026, len - 0.06);
+    }
+    // a row of short coverts over the roots
+    for (let j = 0; j < 5; j++) {
+      feather(uniWingMat, 0.19 - j * 0.042, -0.01, 0.008, 0.55 + j * 0.2, 0.12 + j * 0.05, 0.13 - j * 0.008, 0.03);
+    }
+    wing.userData = { s, arm, feathers };
+    poseUniWing(wing, 0);
+    unicorn.add(wing);
+    uniWings.push(wing);
+  }
+}
+// open 0: folded, the feathers closed up like a fan and the "wrist" drawn in so the wing lies
+// slim along the flank; open 1: spread wide with the primaries fanned out
+function poseUniWing(wing, open) {
+  const { s, arm, feathers } = wing.userData;
+  arm.scale.x = 0.07 + 0.06 * open;
+  arm.position.set(s * (0.05 + 0.06 * open), 0.004, -0.005);
+  for (const f of feathers) {
+    const phi = f.phiF + (f.phiO - f.phiF) * open;
+    const rx = f.rx * (0.45 + 0.55 * open);
+    const d = f.off + f.len / 2;
+    f.m.rotation.y = s * phi;
+    f.m.position.set(s * (rx + Math.cos(phi) * d), f.y, f.rz - Math.sin(phi) * d);
+  }
+}
+unicorn.scale.setScalar(1.15);
+unicorn.rotation.order = 'YXZ'; // heading, then pitch and bank in flight
+// daylight (6:00 - 18:00) is split in two: the morning it rests in its barn, the afternoon it
+// walks slowly along an arc behind the houses; at nightfall it spreads its wings at a clear
+// spot on the arc and flies loops over the village until it lands again before dawn
+const UNI_R = 2.55;                          // radius of the walking arc
+const UNI_DAY = [6, 12.5];                   // home to the barn after landing, out walking 12:30 - dusk
+const UNI_FLY = [17.75, 4];                  // off to its take-off spot at dusk, heads home from 4:00
+const UNI_TROT = 0.4, UNI_WALK = 0.32;       // cantering along the arc (rad/s), in & out of the barn
+const BARN_GATE = barnPt(0, BARN.r - UNI_R);    // on the patrol arc, right in front of the doors
+const BARN_STALL = barnPt(0, -0.05);         // inside, in the middle of the barn
+// the one stretch of the arc with room for its spread wings on both sides (between the
+// hill and the hut behind it): it leaps up from here and comes back down here
+const UNI_SPOT = 5.12;
+const UNI_FLY_W = 0.42, UNI_HURRY_W = 0.75;  // rad/s around the village; quicker heading home at dawn
+const UNI_TK_SPAN = 1.4;                     // arc (rad) from the take-off leap up to cruising height
+const UNI_Y_LOW = -0.15;                     // height of the first leap / last hover: over the barn roof and hill
+// the flight loop swoops in over the rooftops and back out, rising and dipping as it goes;
+// it stays well under the banner arch and above the church, the big tree and the chairlift
+const uniPathR = th => 2.0 + 0.6 * Math.sin(2 * th + 0.4);
+const uniPathY = th => 0.42 + 0.14 * Math.sin(3 * th + 1.1);
+const wrapAngle = a => Math.atan2(Math.sin(a), Math.cos(a));
+const uniState = {
+  // patrol -> toBarn -> enter -> inBarn -> exit -> patrol
+  // patrol -> toTakeoff -> wings -> takeoff -> fly -> land -> patrol
+  mode: 'patrol',
+  angle: 4.7, dir: 1, speed: 0.14, minA: 3.5, maxA: 5.93, pause: 0,
+  x: 0, y: 0, z: 0, yaw: -4.7, pitch: 0, roll: 0,
+  door: 0, doorHold: 0, // barn doors: 0 shut .. 1 wide open; hold them open a moment after it leaves
+  flyDir: 1, th: 0, th0: 0, landTh: 0, w: 0, wingT: 0, // flight progress
+  wingOpen: 0, flap: 0, flapAmp: 0, sparkAcc: 0
+};
+village.add(unicorn);
+
+// stardust the unicorn trails in flight, and that shimmers off its wings as they open and close
+const SPARK_N = 320;
+const sparkPos = new Float32Array(SPARK_N * 3), sparkCol = new Float32Array(SPARK_N * 3);
+const sparkVel = new Float32Array(SPARK_N * 3), sparkBase = new Float32Array(SPARK_N * 3);
+const sparkLife = new Float32Array(SPARK_N), sparkMax = new Float32Array(SPARK_N).fill(1);
+const sparkGeo = new THREE.BufferGeometry();
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+sparkGeo.setAttribute('color', new THREE.BufferAttribute(sparkCol, 3));
+const sparks = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+  size: 0.09, map: flakeTex, vertexColors: true, transparent: true,
+  depthWrite: false, blending: THREE.AdditiveBlending
+}));
+sparks.frustumCulled = false;
+sparks.renderOrder = 1;
+village.add(sparks);
+const SPARK_COLORS = [0xffd34d, 0xffe9a0, 0xeef2ff, 0xdfe8ff, ...rainbow].map(c => new THREE.Color(c));
+let sparkNext = 0;
+const _sparkP = new THREE.Vector3();
+function emitSpark(p) {
+  const i = sparkNext;
+  sparkNext = (sparkNext + 1) % SPARK_N;
+  sparkPos[i * 3] = p.x + rand(-0.03, 0.03);
+  sparkPos[i * 3 + 1] = p.y + rand(-0.03, 0.03);
+  sparkPos[i * 3 + 2] = p.z + rand(-0.03, 0.03);
+  sparkVel[i * 3] = rand(-0.05, 0.05);
+  sparkVel[i * 3 + 1] = rand(-0.08, 0.02);
+  sparkVel[i * 3 + 2] = rand(-0.05, 0.05);
+  const c = pick(SPARK_COLORS);
+  sparkBase[i * 3] = c.r; sparkBase[i * 3 + 1] = c.g; sparkBase[i * 3 + 2] = c.b;
+  sparkLife[i] = sparkMax[i] = rand(1.1, 2.0);
+}
+
+// ---------- white bunny hopping around near the trees ----------
+const bunnyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+const bunny = new THREE.Group();
+let bunnyEarL, bunnyEarR;
+{
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.1, 4, 8), bunnyMat);
+  body.rotation.x = Math.PI / 2;
+  body.position.y = 0.09;
+  body.castShadow = true;
+  bunny.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), bunnyMat);
+  head.position.set(0, 0.14, 0.09);
+  bunny.add(head);
+  bunnyEarL = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.08, 4, 8), bunnyMat);
+  bunnyEarL.position.set(-0.025, 0.24, 0.07);
+  bunny.add(bunnyEarL);
+  bunnyEarR = bunnyEarL.clone();
+  bunnyEarR.position.x = 0.025;
+  bunny.add(bunnyEarR);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), bunnyMat);
+  tail.position.set(0, 0.1, -0.09);
+  bunny.add(tail);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 6), darkMat);
+    eye.position.set(s * 0.025, 0.15, 0.13);
+    bunny.add(eye);
+    // big back foot
+    const hindFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.055, 4, 6), bunnyMat);
+    hindFoot.rotation.x = Math.PI / 2;
+    hindFoot.position.set(s * 0.045, 0.025, -0.05);
+    bunny.add(hindFoot);
+    // small front foot
+    const frontFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.035, 4, 6), bunnyMat);
+    frontFoot.rotation.x = Math.PI / 2;
+    frontFoot.position.set(s * 0.035, 0.022, 0.055);
+    bunny.add(frontFoot);
+  }
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 6),
+    new THREE.MeshStandardMaterial({ color: 0xff99aa }));
+  nose.position.set(0, 0.13, 0.14);
+  bunny.add(nose);
+}
+bunny.position.set(-1.74, groundY(-1.74, 1.95), 1.95); // starts by the trees, front-left
+village.add(bunny);
+const bunnyState = {
+  from: new THREE.Vector3(-1.74, 0, 1.95),
+  to: new THREE.Vector3(-1.74, 0, 1.95),
+  t: 1, dur: 0.5, wait: 1
+};
+
+// ---------- big festive banner arching over the village ----------
+// a ribbon bent into an arch just inside the glass; each side has its own face, so the
+// lettering reads the right way round from the front and from the back
+const GREETINGS = {
+  en: 'Merry Christmas and a happy new year 2027!',
+  sl: 'Vesel Božič in srečno novo leto 2027!'
+};
+const ARCH = { rIn: 4.35, rOut: 5.5, span: 2.5 }; // radii from the globe's centre, sweep in radians
+const BANNER_W = 4096;
+const BANNER_H = Math.round(BANNER_W * (ARCH.rOut - ARCH.rIn) / (ARCH.span * (ARCH.rIn + ARCH.rOut) / 2));
+
+// split text into at most n lines of roughly even width (breaks between words only)
+function wrapBanner(ctx, text, n) {
+  const words = text.split(' ');
+  const target = ctx.measureText(text).width / n;
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const next = line ? line + ' ' + w : w;
+    const over = ctx.measureText(next).width - target;
+    if (line && lines.length < n - 1 && over > target - ctx.measureText(line).width) {
+      lines.push(line);
+      line = w;
+    } else line = next;
+  }
+  lines.push(line);
+  return lines;
+}
+
+function drawBanner(ctx, text) {
+  const W = BANNER_W, H = BANNER_H;
+  ctx.clearRect(0, 0, W, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#c8192e');
+  bg.addColorStop(0.55, '#a81226');
+  bg.addColorStop(1, '#8c0e20');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255, 235, 170, 0.8)';
+  ctx.beginPath();
+  ctx.roundRect(30, 30, W - 60, H - 60, 36);
+  ctx.stroke();
+
+  // snowflakes at both ends
+  const snowflake = (x, y, rr) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(0, -rr);
+      ctx.moveTo(0, -rr * 0.55); ctx.lineTo(rr * 0.3, -rr * 0.8);
+      ctx.moveTo(0, -rr * 0.55); ctx.lineTo(-rr * 0.3, -rr * 0.8);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+  snowflake(170, H / 2, 84);
+  snowflake(W - 170, H / 2, 84);
+
+  // golden lettering: whichever of one, two or three lines lets the letters be biggest
+  const maxW = W - 600, maxH = H - 100, LINE = 1.12;
+  const font = fs => `bold ${fs}px Georgia, 'Times New Roman', serif`;
+  ctx.font = font(100);
+  let best = { fs: 0, lines: [] };
+  for (let n = 1; n <= 3; n++) {
+    const lines = wrapBanner(ctx, text, n);
+    const widest = Math.max(1, ...lines.map(l => ctx.measureText(l).width));
+    const fs = Math.min(230, 100 * maxW / widest, maxH / (lines.length * LINE));
+    if (fs > best.fs) best = { fs, lines };
+  }
+  const { fs, lines } = best;
+  ctx.save();
+  ctx.font = font(fs);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(50, 0, 10, 0.65)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 7;
+  lines.forEach((l, i) => {
+    const y = H / 2 + (i - (lines.length - 1) / 2) * fs * LINE + fs * 0.04;
+    const tg = ctx.createLinearGradient(0, y - fs / 2, 0, y + fs / 2);
+    tg.addColorStop(0, '#ffeda8');
+    tg.addColorStop(0.5, '#ffd24a');
+    tg.addColorStop(1, '#eda92a');
+    ctx.fillStyle = tg;
+    ctx.fillText(l, W / 2, y);
+  });
+  ctx.restore();
+}
+
+const bannerFaces = []; // [front, back]: { ctx, tex, mat, text }
+const banner = new THREE.Group();
+{
+  const { rIn, rOut, span } = ARCH;
+  const trimMat = goldMat.clone();
+  trimMat.transparent = true; // kept out of the glass refraction, like the faces
+  // a flat strip bent round into the arch, so the texture follows the curve
+  const geo = new THREE.PlaneGeometry(1, 1, 96, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const a = Math.PI / 2 - pos.getX(i) * span;
+    const r = rIn + (pos.getY(i) + 0.5) * (rOut - rIn);
+    pos.setXY(i, Math.cos(a) * r, Math.sin(a) * r);
+  }
+  geo.computeBoundingSphere();
+  for (const side of [0, 1]) {
+    const cv = document.createElement('canvas');
+    cv.width = BANNER_W; cv.height = BANNER_H;
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.85,
+      transparent: true // drawn after the glass, which would otherwise smear a refracted copy behind the text
+    });
+    const face = new THREE.Mesh(geo, mat);
+    face.rotation.y = side * Math.PI; // the back is the same arch, turned round
+    face.position.z = side ? -0.012 : 0.012;
+    banner.add(face);
+    bannerFaces.push({ ctx: cv.getContext('2d'), tex, mat, text: null });
+  }
+
+  // gold piping round the edge, and short hangers up to the glass
+  for (const r of [rIn, rOut]) {
+    const edge = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 8, 96, span), trimMat);
+    edge.rotation.z = (Math.PI - span) / 2;
+    banner.add(edge);
+  }
+  const rod = (a, r0, r1, thick) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, r1 - r0, 8), trimMat);
+    m.position.set(Math.cos(a) * (r0 + r1) / 2, Math.sin(a) * (r0 + r1) / 2, 0);
+    m.rotation.z = a - Math.PI / 2;
+    banner.add(m);
+  };
+  for (const s of [-1, 1]) {
+    const a = Math.PI / 2 + s * span / 2;
+    rod(a, rIn, rOut, 0.03);
+    for (const r of [rIn, rOut]) {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), trimMat);
+      ball.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
+      banner.add(ball);
+    }
+  }
+  for (let i = -2; i <= 2; i++) rod(Math.PI / 2 + i * span * 0.23, rOut, R - 0.03, 0.01);
+  village.add(banner);
+}
+
+// ---------- banner texts: language switch, and a message of your own on the back ----------
+{
+  const MSG_MAX = 140;
+  const msgInput = document.getElementById('msgInput');
+  const langBtns = [...document.querySelectorAll('#langUI button')];
+  let lang = /^sl\b/i.test(navigator.language || '') ? 'sl' : 'en';
+
+  const message = () => msgInput.value.replace(/\s+/g, ' ').trim();
+  const updateBanner = () => {
+    // without a message the greeting is on both sides
+    [GREETINGS[lang], message() || GREETINGS[lang]].forEach((text, i) => {
+      const f = bannerFaces[i];
+      if (f.text === text) return;
+      f.text = text;
+      drawBanner(f.ctx, text);
+      f.tex.needsUpdate = true;
+    });
+    langBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  };
+  const messageUrl = () => {
+    const url = new URL(location.href);
+    if (message()) url.searchParams.set('message', message());
+    else url.searchParams.delete('message');
+    return url.href;
+  };
+
+  msgInput.value = (new URLSearchParams(location.search).get('message') || '').slice(0, MSG_MAX);
+  updateBanner();
+
+  langBtns.forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; updateBanner(); }));
+  msgInput.addEventListener('input', () => {
+    updateBanner();
+    // keep the address bar in step, so it can be shared as it is
+    try { history.replaceState(null, '', messageUrl()); } catch { /* not allowed here: Copy link still works */ }
+  });
+
+  const copyBtn = document.getElementById('copyBtn'), copyLabel = copyBtn.textContent;
+  let copyTimer;
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(messageUrl());
+      copyBtn.textContent = '✓ Copied';
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copyBtn.textContent = copyLabel; }, 1600);
+    } catch {
+      prompt('Copy this link:', messageUrl());
+    }
+  });
+}
+
+// ---------- the old timer jeep ----------
+// a Willys-style runabout with a driver and a waving passenger, circling the
+// village ring road on the snow and leaving tire marks that slowly fade away
+const jeep = new THREE.Group();
+jeep.rotation.order = 'YXZ';
+const jeepBody = new THREE.Group();
+jeep.add(jeepBody);
+
+const jeepOlive = new THREE.MeshStandardMaterial({ color: 0x556240, roughness: 0.65, metalness: 0.15 });
+const jeepOliveDark = new THREE.MeshStandardMaterial({ color: 0x3e4a2e, roughness: 0.7, metalness: 0.1 });
+const jeepTire = new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.95 });
+const jeepHub = new THREE.MeshStandardMaterial({ color: 0x9aa08c, roughness: 0.5, metalness: 0.4 });
+const jeepSteel = new THREE.MeshStandardMaterial({ color: 0x3a3d42, roughness: 0.45, metalness: 0.7 });
+const jeepGlass = new THREE.MeshStandardMaterial({
+  color: 0xbfe0f0, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.38
+});
+const jeepCanvas = new THREE.MeshStandardMaterial({ color: 0x77775c, roughness: 0.9 });
+const headlightMat = new THREE.MeshStandardMaterial({
+  color: 0xfff3cf, emissive: 0xffdf9e, emissiveIntensity: 0.2, roughness: 0.3
+});
+
+const jbox = (w, h, d, mat, x, y, z) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  jeepBody.add(m);
+  return m;
+};
+
+// chassis, floor and body tub
+jbox(0.21, 0.035, 0.42, jeepSteel, 0, 0.10, 0);           // frame
+jbox(0.20, 0.02, 0.40, jeepOliveDark, 0, 0.125, 0);       // floor pan
+jbox(0.02, 0.095, 0.20, jeepOlive, -0.095, 0.185, -0.045); // left tub side
+jbox(0.02, 0.095, 0.20, jeepOlive, 0.095, 0.185, -0.045);  // right tub side
+jbox(0.21, 0.10, 0.02, jeepOlive, 0, 0.185, -0.145);       // tailgate
+jbox(0.19, 0.105, 0.16, jeepOlive, 0, 0.19, 0.115);        // hood
+jbox(0.17, 0.02, 0.15, jeepOliveDark, 0, 0.245, 0.115);    // hood top panel
+
+// flat grille with vertical slats, Willys style
+jbox(0.14, 0.095, 0.015, jeepOliveDark, 0, 0.185, 0.20);
+for (let i = 0; i < 5; i++) {
+  jbox(0.011, 0.085, 0.012, jeepSteel, -0.05 + i * 0.025, 0.185, 0.208);
+}
+
+// round headlights flanking the grille
+for (const s of [-1, 1]) {
+  const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.023, 0.022, 12), jeepSteel);
+  housing.rotation.x = Math.PI / 2;
+  housing.position.set(s * 0.078, 0.215, 0.20);
+  jeepBody.add(housing);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.006, 12), headlightMat);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.set(s * 0.078, 0.215, 0.213);
+  jeepBody.add(lens);
+}
+
+// bumpers
+jbox(0.23, 0.028, 0.018, jeepSteel, 0, 0.105, 0.225);
+jbox(0.23, 0.028, 0.018, jeepSteel, 0, 0.105, -0.225);
+
+// bulbous fenders arching over the wheels
+const fenderGeoF = new THREE.CylinderGeometry(0.105, 0.105, 0.05, 14, 1, false, 0, Math.PI);
+const fenderGeoR = new THREE.CylinderGeometry(0.095, 0.095, 0.05, 14, 1, false, 0, Math.PI);
+for (const s of [-1, 1]) {
+  const ff = new THREE.Mesh(fenderGeoF, jeepOlive);
+  ff.rotation.z = Math.PI / 2;
+  ff.position.set(s * 0.095, 0.085, 0.135);
+  ff.castShadow = true;
+  jeepBody.add(ff);
+  const rf = new THREE.Mesh(fenderGeoR, jeepOlive);
+  rf.rotation.z = Math.PI / 2;
+  rf.position.set(s * 0.095, 0.085, -0.115);
+  rf.castShadow = true;
+  jeepBody.add(rf);
+}
+
+// wheels: pivot (steering) > spin (rolling) > tire + hub + tread lugs
+const wheels = [];
+const tireGeo = new THREE.CylinderGeometry(0.082, 0.082, 0.05, 16);
+const hubGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.054, 12);
+const lugGeo = new THREE.BoxGeometry(0.052, 0.012, 0.02);
+for (const [sx, sz, front] of [[-0.095, 0.135, 1], [0.095, 0.135, 1], [-0.095, -0.115, 0], [0.095, -0.115, 0]]) {
+  const pivot = new THREE.Group();
+  pivot.position.set(sx, 0.082, sz);
+  const spin = new THREE.Group();
+  const tire = new THREE.Mesh(tireGeo, jeepTire);
+  tire.rotation.z = Math.PI / 2;
+  tire.castShadow = true;
+  spin.add(tire);
+  const hub = new THREE.Mesh(hubGeo, jeepHub);
+  hub.rotation.z = Math.PI / 2;
+  spin.add(hub);
+  for (let k = 0; k < 4; k++) { // tread blocks so the roll is visible
+    const lug = new THREE.Mesh(lugGeo, jeepTire);
+    const a = k * Math.PI / 2;
+    lug.position.set(0, Math.cos(a) * 0.083, Math.sin(a) * 0.083);
+    lug.rotation.x = a;
+    spin.add(lug);
+  }
+  pivot.add(spin);
+  jeep.add(pivot);
+  wheels.push({ pivot, spin, front: !!front });
+}
+
+// raked windshield with frame, glass and a single wiper
+const windshield = new THREE.Group();
+windshield.position.set(0, 0.235, 0.05);
+windshield.rotation.x = -0.16;
+{
+  const postGeo = new THREE.BoxGeometry(0.012, 0.15, 0.014);
+  for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(postGeo, jeepSteel);
+    p.position.set(s * 0.082, 0.075, 0);
+    p.castShadow = true;
+    windshield.add(p);
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.176, 0.012, 0.014), jeepSteel);
+  top.position.y = 0.15;
+  windshield.add(top);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.135, 0.006), jeepGlass);
+  glass.position.y = 0.072;
+  windshield.add(glass);
+  const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.07, 0.006), jeepSteel);
+  wiper.position.set(0.03, 0.03, 0.008);
+  wiper.rotation.z = 0.5;
+  windshield.add(wiper);
+}
+jeepBody.add(windshield);
+
+// canvas bench seat and steering wheel
+jbox(0.17, 0.035, 0.10, jeepCanvas, 0, 0.165, -0.05);
+jbox(0.17, 0.11, 0.03, jeepCanvas, 0, 0.22, -0.105).rotation.x = 0.12;
+const steerColumn = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 8), jeepSteel);
+steerColumn.position.set(-0.055, 0.20, 0.06);
+steerColumn.rotation.x = -0.5;
+jeepBody.add(steerColumn);
+const steerWheel = new THREE.Group();
+steerWheel.position.set(-0.055, 0.265, 0.028);
+steerWheel.rotation.x = -1.15;
+{
+  steerWheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.008, 8, 20), jeepSteel));
+  for (let k = 0; k < 3; k++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.075, 0.008), jeepSteel);
+    spoke.rotation.z = k * Math.PI * 2 / 3;
+    steerWheel.add(spoke);
+  }
+}
+jeepBody.add(steerWheel);
+
+// spare tire on the tailgate, jerry can on the tub side, exhaust along the flank
+{
+  const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.04, 16), jeepTire);
+  spare.rotation.x = Math.PI / 2;
+  spare.position.set(0, 0.185, -0.165);
+  spare.castShadow = true;
+  jeepBody.add(spare);
+  const spareHub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.044, 12), jeepHub);
+  spareHub.rotation.x = Math.PI / 2;
+  spareHub.position.set(0, 0.185, -0.165);
+  jeepBody.add(spareHub);
+}
+jbox(0.018, 0.06, 0.05, jeepOliveDark, -0.112, 0.16, -0.05); // jerry can
+{
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 8), jeepSteel);
+  cap.position.set(-0.112, 0.196, -0.05);
+  jeepBody.add(cap);
+}
+{
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.17, 8), jeepSteel);
+  exhaust.rotation.x = Math.PI / 2;
+  exhaust.position.set(-0.112, 0.075, -0.01);
+  jeepBody.add(exhaust);
+}
+// whip antenna with a red tip off the rear fender
+{
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0035, 0.26, 6), jeepSteel);
+  antenna.position.set(0.10, 0.30, -0.15);
+  jeepBody.add(antenna);
+  const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0xcc2233, roughness: 0.5 }));
+  antTip.position.set(0.10, 0.43, -0.15);
+  jeepBody.add(antTip);
+}
+// a little fresh snow resting on the hood and tailgate
+jbox(0.15, 0.008, 0.09, snowMat, 0, 0.256, 0.10);
+jbox(0.17, 0.008, 0.045, snowMat, 0, 0.24, -0.145);
+
+// headlight beam that comes on after dusk
+const headlight = new THREE.PointLight(0xffd9a0, 0, 1.8, 2);
+headlight.position.set(0, 0.2, 0.35);
+jeepBody.add(headlight);
+
+// driver on the left, passenger on the right, both seated with legs forward
+function jeepRider(seatX) {
+  const p = makePerson({
+    coat: pick([0x8a3322, 0x226644, 0x334477, 0xaa6622]),
+    pants: 0x333344,
+    hatType: pick(['beanie', 'santa', 'none', 'tophat']),
+    skin: pick([0xffd9b3, 0xf1c27d, 0x8d5524, 0xffe0bd]),
+    scarfColor: pick([0xcc2233, 0x22aa55, 0xffcc33])
+  });
+  p.group.position.set(seatX, 0.05, -0.045);
+  for (const leg of p.legs) { leg.rotation.x = -1.55; leg.rotation.z = 0; }
+  jeepBody.add(p.group);
+  return p;
+}
+const driver = jeepRider(-0.055);
+driver.arms[0].rotation.set(-1.2, 0, 0.55);  // both hands over on the wheel
+driver.arms[1].rotation.set(-1.2, 0, -0.2);
+const passenger = jeepRider(0.055);
+passenger.arms[0].rotation.set(-0.4, 0, 0.25); // left hand resting on lap
+
+village.add(jeep);
+
+// ---------- tire marks: a pool of thin slabs that fade as the snow covers them ----------
+const TRACK_LIFE = 9, TRACK_FADE = 3, TRACK_MAX = 240;
+const trackGeo = new THREE.BoxGeometry(0.05, 0.008, 0.085);
+const trackPool = [];
+for (let i = 0; i < TRACK_MAX; i++) {
+  const m = new THREE.Mesh(trackGeo, new THREE.MeshStandardMaterial({
+    color: 0xb6c4d9, roughness: 1, transparent: true, opacity: 0, depthWrite: false
+  }));
+  m.rotation.order = 'YXZ';
+  m.visible = false;
+  m.renderOrder = 1;
+  m.userData = { born: 0, active: false };
+  village.add(m);
+  trackPool.push(m);
+}
+let trackCursor = 0;
+function dropTrack(x, z, yaw, t) {
+  const m = trackPool[trackCursor];
+  trackCursor = (trackCursor + 1) % TRACK_MAX;
+  m.position.set(x, groundY(x, z) + 0.012, z);
+  m.rotation.y = yaw;
+  m.userData.born = t;
+  m.userData.active = true;
+  m.visible = true;
+}
+function clearJeepTracks() {
+  for (const m of trackPool) { m.userData.active = false; m.visible = false; m.material.opacity = 0; }
+}
+
+// ---------- exhaust puffs ----------
+const puffGeo = new THREE.SphereGeometry(0.02, 8, 8);
+const puffs = [];
+for (let i = 0; i < 10; i++) {
+  const m = new THREE.Mesh(puffGeo, new THREE.MeshBasicMaterial({
+    color: 0xd8dee8, transparent: true, opacity: 0, depthWrite: false
+  }));
+  m.visible = false;
+  m.userData = { age: 0, active: false, vx: 0, vz: 0 };
+  village.add(m);
+  puffs.push(m);
+}
+let puffCursor = 0;
+function spawnPuff(x, y, z, fx, fz) {
+  const m = puffs[puffCursor];
+  puffCursor = (puffCursor + 1) % puffs.length;
+  m.position.set(x, y, z);
+  m.userData.age = 0;
+  m.userData.active = true;
+  m.userData.vx = -fx * 0.12 + (Math.random() - 0.5) * 0.05;
+  m.userData.vz = -fz * 0.12 + (Math.random() - 0.5) * 0.05;
+  m.scale.setScalar(0.5);
+  m.visible = true;
+}
+function clearPuffs() {
+  for (const m of puffs) { m.userData.active = false; m.visible = false; m.material.opacity = 0; }
+}
+
+const jeepState = {
+  angle: 0.7, r: 1.27, dir: 1,
+  speed: 0, cruise: 0.5,
+  dropAcc: 0, puffTimer: 0, wheelSpin: 0,
+  mode: 'drive',   // drive -> toPark -> parked -> drive
+  lat: 0,          // how far it has pulled over toward the houses
+  yawOff: 0,       // a touch of steering while pulling over
+  parkedT: 0, riders: 1, lights: 1
+};
+// at night it pulls over in front of the hut on the back right, in plain view
+// across the square, and the driver and passenger go indoors until morning
+const JEEP_PARK_A = houseAngles[7] + 0.2; // just past that hut's front door
+const JEEP_PARK_LAT = 0.08;
+const JEEP_NIGHT = [21.5, 6.5];           // parked from 21:30 until 6:30
+
+function jeepUpdate(dt, t) {
+  const s = jeepState;
+
+  // headlights and beam come on after dusk
+  const sunAng = (timeOfDay - 6) / 12 * Math.PI;
+  const daylight = smoothstep(-0.12, 0.25, Math.sin(sunAng));
+  const lampF = 1 - smoothstep(0.16, 0.42, daylight);
+  s.lights = THREE.MathUtils.clamp(s.lights + (s.mode === 'parked' ? -dt : dt) * 2, 0, 1);
+  headlightMat.emissiveIntensity = 0.15 + lampF * 3.2 * s.lights;
+  headlight.intensity = lampF * 2.4 * s.lights;
+
+  // night: drive round to the parking spot, stop, and the riders head indoors;
+  // in the morning they come back out first, then off it goes again
+  const wantPark = timeOfDay >= JEEP_NIGHT[0] || timeOfDay < JEEP_NIGHT[1];
+  if (s.mode === 'drive' && wantPark) s.mode = 'toPark';
+  else if (s.mode === 'toPark' && !wantPark) s.mode = 'drive';
+  else if (s.mode === 'parked' && !wantPark && s.riders >= 1) s.mode = 'drive';
+  if (s.mode === 'parked') s.parkedT += dt; else s.parkedT = 0;
+  const ridersIn = s.mode === 'parked' && wantPark && s.parkedT > 1.5;
+  const riders = THREE.MathUtils.clamp(s.riders + (ridersIn ? -dt : dt) * 1.2, 0, 1);
+  if (riders !== s.riders) {
+    s.riders = riders;
+    setPersonFade(driver.group, riders);
+    setPersonFade(passenger.group, riders);
+  }
+  const rr = s.r + s.lat;
+
+  // yield to pedestrians crossing the ring road (villagers heading home or out)
+  const yaw0 = s.dir > 0 ? -s.angle : Math.PI - s.angle;
+  const fx0 = Math.sin(yaw0), fz0 = Math.cos(yaw0);
+  const jx0 = Math.cos(s.angle) * rr, jz0 = Math.sin(s.angle) * rr;
+  let yielding = false;
+  for (const p of walkers) {
+    if (!p.visible) continue;
+    const rd = Math.hypot(p.position.x, p.position.z);
+    if (rd < 1.05 || rd > 1.6) continue; // only pedestrians actually crossing the road
+    const dx = p.position.x - jx0, dz = p.position.z - jz0;
+    if (dx * fx0 + dz * fz0 <= 0) continue; // only those ahead of the jeep
+    if (dx * dx + dz * dz < 0.25) { yielding = true; break; }
+  }
+  let target = yielding ? 0 : s.cruise;
+  // distance still to go to the parking spot, along the road in the driving direction
+  const TAU = Math.PI * 2;
+  const rem = s.mode === 'toPark' ? (((JEEP_PARK_A - s.angle) * s.dir) % TAU + TAU) % TAU * s.r : Infinity;
+  if (s.mode === 'toPark') target = Math.min(target, Math.max(0.04, Math.sqrt(2 * 0.3 * rem))); // ease to a stop
+  if (s.mode === 'parked') target = 0;
+  s.speed += (target - s.speed) * Math.min(1, dt * 2.5);
+  if (s.speed < 0.005) s.speed = 0;
+
+  // advance along the ring road
+  let ds = s.speed * dt;
+  if (s.mode === 'toPark' && ds >= rem - 0.002) { // arrived: stop right on the spot
+    ds = rem;
+    s.mode = 'parked';
+    s.speed = 0;
+  }
+  s.angle += s.dir * (ds / s.r);
+  s.wheelSpin += (ds / 0.082);
+  // pull over toward the hut for the last stretch, and back out onto the road after
+  const latPrev = s.lat;
+  if (s.mode === 'toPark') s.lat = Math.max(s.lat, JEEP_PARK_LAT * (1 - smoothstep(0.15, 0.8, rem - ds)));
+  else if (s.mode === 'drive') s.lat = Math.max(0, s.lat - ds * 0.12);
+  const yawOffTarget = ds > 1e-4 ? s.dir * Math.atan2(s.lat - latPrev, ds) : 0;
+  s.yawOff += (yawOffTarget - s.yawOff) * Math.min(1, dt * 4);
+  const yaw = (s.dir > 0 ? -s.angle : Math.PI - s.angle) + s.yawOff;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const bx = Math.cos(s.angle) * (s.r + s.lat), bz = Math.sin(s.angle) * (s.r + s.lat);
+  const moving = Math.min(1, s.speed * 4);
+  const bounce = (Math.sin(t * 9.3) * 0.004 + Math.sin(t * 23) * 0.0015) * moving;
+  jeep.position.set(bx, groundY(bx, bz) + 0.005 + bounce, bz);
+  jeep.rotation.y = yaw;
+  // lean with the dome's slope, like a car on a banked bowl
+  const yIn = groundY(Math.cos(s.angle) * (s.r + s.lat - 0.1), Math.sin(s.angle) * (s.r + s.lat - 0.1));
+  const yOut = groundY(Math.cos(s.angle) * (s.r + s.lat + 0.1), Math.sin(s.angle) * (s.r + s.lat + 0.1));
+  jeep.rotation.z = -Math.atan2(yIn - yOut, 0.2) * s.dir;
+
+  // wheels: fronts steer into the circle, everything rolls
+  const steer = -Math.atan2(0.25, s.r) * s.dir + Math.sin(t * 1.7) * 0.02 * moving;
+  for (const w of wheels) {
+    if (w.front) w.pivot.rotation.y = steer;
+    w.spin.rotation.x = s.wheelSpin;
+  }
+  steerWheel.rotation.z = 0.35 * s.dir + Math.sin(t * 2.2) * 0.06;
+
+  // the passenger waves at the village
+  passenger.arms[1].rotation.z = 2.25 + Math.sin(t * 6.5) * 0.3;
+  passenger.arms[1].rotation.x = -0.15;
+
+  // drop tire marks behind the rear axle while rolling
+  if (s.speed > 0.03) {
+    s.dropAcc += s.speed * dt;
+    const ax = bx - fx * 0.115, az = bz - fz * 0.115;
+    while (s.dropAcc > 0.06) {
+      s.dropAcc -= 0.06;
+      for (const side of [-1, 1]) {
+        dropTrack(ax + rx * 0.095 * side, az + rz * 0.095 * side, yaw, t);
+      }
+    }
+    // puffs of exhaust from the tailpipe
+    s.puffTimer -= dt;
+    if (s.puffTimer <= 0) {
+      s.puffTimer = 0.45;
+      spawnPuff(bx + rx * -0.112 + fx * -0.10, jeep.position.y + 0.08,
+        bz + rz * -0.112 + fz * -0.10, fx, fz);
+    }
+  } else {
+    s.dropAcc = 0;
+  }
+
+  // fade the marks out as the snow settles over them
+  for (const m of trackPool) {
+    if (!m.userData.active) continue;
+    const age = t - m.userData.born;
+    if (age > TRACK_LIFE) {
+      m.userData.active = false;
+      m.visible = false;
+      continue;
+    }
+    m.material.opacity = 0.75 * Math.min(1, (TRACK_LIFE - age) / TRACK_FADE);
+  }
+
+  // exhaust puffs rise, drift back and dissolve
+  for (const m of puffs) {
+    if (!m.userData.active) continue;
+    m.userData.age += dt;
+    const age = m.userData.age;
+    if (age > 1.1) {
+      m.userData.active = false;
+      m.visible = false;
+      continue;
+    }
+    m.position.y += 0.16 * dt;
+    m.position.x += m.userData.vx * dt;
+    m.position.z += m.userData.vz * dt;
+    m.scale.setScalar(0.5 + age * 1.6);
+    m.material.opacity = 0.4 * (1 - age / 1.1);
+  }
+}
+
+// ---------- chimney smoke ----------
+scene.updateMatrixWorld(true); // ensure building matrices are current before converting coords
+const buildings = []; // door positions (village-local) that villagers walk home to
+for (const h of houseGroups) {
+  if (h.userData.chimneyLocal) {
+    const p = h.localToWorld(h.userData.chimneyLocal.clone());
+    village.worldToLocal(p);
+    smokeOrigins.push(p);
+  }
+  if (h.userData.steamLocal) {
+    const sp = h.localToWorld(h.userData.steamLocal.clone());
+    village.worldToLocal(sp);
+    smokeOrigins.push(sp); // steam from the food stand's grill
+  }
+  const dp = h.localToWorld(h.userData.doorLocal.clone());
+  village.worldToLocal(dp);
+  buildings.push(dp);
+}
+
+// a steady plume from every chimney: evenly spaced puffs swell, bend with a light breeze
+// and thin out as they rise. By day just a wisp; at night, with the fires lit for the
+// evening, a thick plume, glowing warm where it leaves the chimney and moonlit pale above
+const SMOKE_PER = 30;
+const smokeCount = smokeOrigins.length * SMOKE_PER;
+const smokePos = new Float32Array(smokeCount * 3);
+const smokeCol = new Float32Array(smokeCount * 4); // rgb + alpha per puff
+const smokeSize = new Float32Array(smokeCount);    // size multiplier per puff
+const smokeData = [];
+for (const origin of smokeOrigins) {
+  const speed = rand(0.09, 0.13); // one speed per chimney keeps its puffs evenly spaced
+  for (let k = 0; k < SMOKE_PER; k++) {
+    smokeData.push({ origin, speed, off: (k + Math.random() * 0.6) / SMOKE_PER, sway: Math.random() * 6 });
+  }
+}
+const smokeGeo = new THREE.BufferGeometry();
+smokeGeo.setAttribute('position', new THREE.BufferAttribute(smokePos, 3));
+smokeGeo.setAttribute('color', new THREE.BufferAttribute(smokeCol, 4));
+smokeGeo.setAttribute('puff', new THREE.BufferAttribute(smokeSize, 1));
+const smokeMat = new THREE.PointsMaterial({
+  size: 0.13, map: flakeTex, transparent: true, depthWrite: false, vertexColors: true
+});
+smokeMat.onBeforeCompile = sh => { // let each puff grow as it rises
+  sh.vertexShader = 'attribute float puff;\n' +
+    sh.vertexShader.replace('gl_PointSize = size;', 'gl_PointSize = size * puff;');
+};
+const smoke = new THREE.Points(smokeGeo, smokeMat);
+smoke.renderOrder = 1;
+smoke.frustumCulled = false; // rewritten every frame, so a cached bounding sphere would go stale
+village.add(smoke);
+let smokeNight = 0; // 0 by day .. 1 at night, follows the street lamps
+const SMOKE_DAY = new THREE.Color(0xd6d6d6), SMOKE_NIGHT = new THREE.Color(0xaab4cc);
+const SMOKE_GLOW = new THREE.Color(0xffb070), smokeTmp = new THREE.Color();
+
+// ---------- snow ----------
+const SNOW_COUNT = 2400;
+const snowPos = new Float32Array(SNOW_COUNT * 3);
+const snowVel = new Float32Array(SNOW_COUNT);
+const snowDrift = new Float32Array(SNOW_COUNT * 2);
+const kick = new Float32Array(SNOW_COUNT * 3);
+
+function resetFlake(i, topOnly = false) {
+  let x, y, z;
+  do {
+    x = (Math.random() * 2 - 1);
+    y = (Math.random() * 2 - 1);
+    z = (Math.random() * 2 - 1);
+  } while (x * x + y * y + z * z > 1);
+  if (topOnly) {
+    y = 0.35 + Math.random() * 0.55;
+    const maxR = Math.sqrt(Math.max(1 - y * y, 0.04)) * 0.95;
+    const len = Math.hypot(x, z) || 1;
+    const s = Math.min(len, maxR) / len;
+    x *= s; z *= s;
+  }
+  snowPos[i * 3]     = x * (R - 0.35);
+  snowPos[i * 3 + 1] = y * (R - 0.35);
+  snowPos[i * 3 + 2] = z * (R - 0.35);
+  snowVel[i] = 0.3 + Math.random() * 0.5;
+  snowDrift[i * 2] = Math.random() * Math.PI * 2;
+  snowDrift[i * 2 + 1] = 0.3 + Math.random() * 0.7;
+  kick[i * 3] = kick[i * 3 + 1] = kick[i * 3 + 2] = 0;
+}
+for (let i = 0; i < SNOW_COUNT; i++) resetFlake(i);
+
+const snowGeo = new THREE.BufferGeometry();
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({
+  size: 0.1, map: flakeTex, transparent: true, depthWrite: false,
+  opacity: 0.95, blending: THREE.AdditiveBlending
+}));
+snow.renderOrder = 1; // draw after the glass so it stays visible inside the globe
+village.add(snow);
+
+// ---------- snow accumulation piles ----------
+const MAX_PILES = 500;
+const pileGeo = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+const piles = new THREE.InstancedMesh(pileGeo, snowMat, MAX_PILES);
+piles.count = 0;
+piles.receiveShadow = true;
+village.add(piles);
+const pileDummy = new THREE.Object3D();
+
+function addPile(x, z) {
+  if (piles.count >= MAX_PILES) return;
+  pileDummy.position.set(x, groundY(x, z) - 0.01, z);
+  const s = 0.05 + Math.random() * 0.09;
+  pileDummy.scale.set(s, s * 0.35, s);
+  pileDummy.rotation.y = Math.random() * Math.PI;
+  pileDummy.updateMatrix();
+  piles.setMatrixAt(piles.count, pileDummy.matrix);
+  piles.count++;
+  piles.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- shake the globe ----------
+let shakeT = 0;
+document.getElementById('shakeBtn').addEventListener('click', () => {
+  shakeT = 1;
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    kick[i * 3]     = (Math.random() - 0.5) * 5;
+    kick[i * 3 + 1] = 1.5 + Math.random() * 3.5;
+    kick[i * 3 + 2] = (Math.random() - 0.5) * 5;
+  }
+  piles.count = 0; // melt accumulated piles back into the air
+  clearJeepTracks(); // and smooth the jeep's tire marks away
+});
+
+// ---------- time of day ----------
+let timeOfDay = 18.5;     // start in the festive evening
+let timeLapse = true;     // auto day/night cycle
+const TIME_SPEED = 0.35;  // simulated hours per real second (~70 s per full day)
+
+// how many villagers are still out on the streets (1 = busy day, 0 = everyone home)
+const CROWD_KEYS = [[0, 0], [5.5, 0], [7, 1], [18.5, 1], [20, 0.85], [22, 0], [24, 0]];
+let crowd = 1; // refreshed every frame; the skaters & skiers read it too
+
+const timeSlider = document.getElementById('timeSlider');
+const timeLabel = document.getElementById('timeLabel');
+const timePlayBtn = document.getElementById('timePlay');
+timeSlider.addEventListener('input', () => { timeOfDay = parseFloat(timeSlider.value); });
+timePlayBtn.addEventListener('click', () => {
+  timeLapse = !timeLapse;
+  timePlayBtn.textContent = timeLapse ? '⏸' : '▶';
+});
+function updateTimeUI() {
+  timeSlider.value = timeOfDay;
+  const h = Math.floor(timeOfDay) % 24;
+  const m = Math.floor((timeOfDay - Math.floor(timeOfDay)) * 60);
+  timeLabel.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+// ---------- stars outside ----------
+let starsMat;
+{
+  const n = 400, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = 40 + Math.random() * 15;
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(Math.random() * 2 - 1);
+    pos[i*3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i*3+1] = Math.abs(r * Math.cos(ph)) * 0.6 + 2;
+    pos[i*3+2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.15, opacity: 0.8, transparent: true });
+  scene.add(new THREE.Points(g, starsMat));
+}
+
+// ---------- closer looks: double-click to fly in, button to zoom back out ----------
+const HOME_POS = camera.position.clone(), HOME_TARGET = controls.target.clone();
+const camFly = {
+  t: 1, dur: 0.9,
+  fromPos: new THREE.Vector3(), toPos: new THREE.Vector3(),
+  fromTgt: new THREE.Vector3(), toTgt: new THREE.Vector3()
+};
+function flyTo(pos, tgt, dur = 0.9) {
+  camFly.fromPos.copy(camera.position); camFly.fromTgt.copy(controls.target);
+  camFly.toPos.copy(pos); camFly.toTgt.copy(tgt);
+  camFly.t = 0; camFly.dur = dur;
+  turnLeft = 0;
+}
+controls.addEventListener('start', () => { camFly.t = 1; turnLeft = 0; }); // grabbing the view cancels a flight
+
+// the Turn button swings the camera half way round, to the other side of the banner
+let turnLeft = 0; // radians still to go
+const UP = new THREE.Vector3(0, 1, 0);
+document.getElementById('turnBtn').addEventListener('click', () => {
+  // from wherever the view is, end up square in front of the other face
+  const a = Math.atan2(camera.position.x - HOME_TARGET.x, camera.position.z - HOME_TARGET.z);
+  const goal = Math.abs(a) < Math.PI / 2 ? Math.PI : 0;
+  turnLeft = Math.atan2(Math.sin(goal - a), Math.cos(goal - a));
+  camFly.t = 1;
+});
+
+// the first solid, visible thing under the mouse (skips snow, smoke, light pools, people indoors)
+const raycaster = new THREE.Raycaster();
+const pickNdc = new THREE.Vector2();
+function pickPoint(ev) {
+  pickNdc.set(ev.clientX / innerWidth * 2 - 1, -(ev.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pickNdc, camera);
+  for (const hit of raycaster.intersectObject(village, true)) {
+    const o = hit.object;
+    if (!o.isMesh) continue;
+    const m = Array.isArray(o.material) ? o.material[0] : o.material;
+    if (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.3)) continue;
+    let shown = true;
+    for (let q = o; q; q = q.parent) if (!q.visible) { shown = false; break; }
+    if (shown) return hit.point;
+  }
+  return null;
+}
+renderer.domElement.addEventListener('dblclick', ev => {
+  const p = pickPoint(ev);
+  if (!p) { flyTo(HOME_POS, HOME_TARGET, 1.2); return; } // double-click the sky: back out
+  // keep the viewing angle, and get a good deal closer with every double-click
+  const dist = THREE.MathUtils.clamp(camera.position.distanceTo(controls.target) * 0.45, 1.5, 4.5);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  flyTo(p.clone().addScaledVector(dir, dist), p);
+});
+const viewBtn = document.getElementById('viewBtn');
+viewBtn.addEventListener('click', () => flyTo(HOME_POS, HOME_TARGET, 1.2));
+
+// keep the view sensible: the orbit point stays inside the globe, and the
+// camera never sinks under the snow while it is inside the glass
+const camLocal = new THREE.Vector3();
+function keepViewInGlobe() {
+  const tg = controls.target;
+  camLocal.set(tg.x, tg.y - GLOBE_Y, tg.z);
+  if (camLocal.length() > R - 1) {
+    camLocal.setLength(R - 1);
+    tg.set(camLocal.x, camLocal.y + GLOBE_Y, camLocal.z);
+  }
+  if (Math.hypot(camLocal.x, camLocal.z) < GROUND_R) { // ...and never under the snow
+    const floorT = groundY(camLocal.x, camLocal.z) + 0.05;
+    if (camLocal.y < floorT) tg.y = GLOBE_Y + floorT;
+  }
+  camLocal.set(camera.position.x, camera.position.y - GLOBE_Y, camera.position.z);
+  if (camLocal.length() < R) {
+    const floor = groundY(camLocal.x, camLocal.z) + 0.15;
+    if (camLocal.y < floor) camera.position.y = GLOBE_Y + floor;
+  }
+}
+
+// ---------- animate ----------
+const clock = new THREE.Clock();
+const tmpVec = new THREE.Vector3();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // globe shake
+  shakeT = Math.max(0, shakeT - dt * 1.4);
+  const amp = shakeT * shakeT * 0.14;
+  const sx = (Math.random() - 0.5) * amp, sz = (Math.random() - 0.5) * amp;
+  glass.position.set(sx, GLOBE_Y + (Math.random() - 0.5) * amp * 0.6, sz);
+  village.position.set(sx, GLOBE_Y, sz);
+
+  // snow
+  const damp = Math.exp(-1.6 * dt);
+  for (let i = 0; i < SNOW_COUNT; i++) {
+    const ix = i * 3;
+    snowPos[ix + 1] -= snowVel[i] * dt;
+    snowPos[ix]     += Math.sin(t * snowDrift[i*2+1] + snowDrift[i*2]) * 0.25 * dt;
+    snowPos[ix + 2] += Math.cos(t * snowDrift[i*2+1] + snowDrift[i*2]) * 0.25 * dt;
+    kick[ix] *= damp; kick[ix + 1] *= damp; kick[ix + 2] *= damp;
+    snowPos[ix]     += kick[ix] * dt;
+    snowPos[ix + 1] += kick[ix + 1] * dt;
+    snowPos[ix + 2] += kick[ix + 2] * dt;
+
+    const x = snowPos[ix], y = snowPos[ix+1], z = snowPos[ix+2];
+    // flakes that reach the barn roof settle there, so none drift down inside it
+    const bdx = x - BARN.cx, bdz = z - BARN.cz;
+    if (bdx * bdx + bdz * bdz < 0.8 && y < BARN_BASE_Y + 1.6) {
+      const bl = barnLocal(x, z);
+      if (Math.abs(bl.x) < BARN.w / 2 + 0.06 && Math.abs(bl.z) < BARN.d / 2 + 0.09 &&
+          y < BARN_BASE_Y + barnRoofY(bl.x)) { resetFlake(i, true); continue; }
+    }
+    const outside = x*x + y*y + z*z > (R - 0.3) * (R - 0.3);
+    if (y < groundY(x, z) + 0.03 || outside) {
+      if (!outside && Math.random() < 0.3) addPile(x, z);
+      resetFlake(i, true);
+    }
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+
+  // chimney smoke
+  const smokeDensity = 0.26 + 0.4 * smokeNight;
+  for (let i = 0; i < smokeCount; i++) {
+    const s = smokeData[i];
+    const life = (t * s.speed + s.off) % 1;
+    const drift = life * life * 0.32; // the breeze bends every plume the same way
+    smokePos[i*3]     = s.origin.x + Math.sin(life * 5 + s.sway) * 0.07 * life + drift;
+    smokePos[i*3 + 1] = s.origin.y + life * 0.85;
+    smokePos[i*3 + 2] = s.origin.z + Math.cos(life * 4 + s.sway) * 0.07 * life + drift * 0.4;
+    smokeSize[i] = 0.8 + 3 * life;
+    smokeTmp.copy(SMOKE_DAY).lerp(SMOKE_NIGHT, smokeNight)
+      .lerp(SMOKE_GLOW, smokeNight * 0.6 * (1 - smoothstep(0, 0.3, life)));
+    smokeCol[i*4]     = smokeTmp.r;
+    smokeCol[i*4 + 1] = smokeTmp.g;
+    smokeCol[i*4 + 2] = smokeTmp.b;
+    smokeCol[i*4 + 3] = smoothstep(0, 0.08, life) * Math.pow(1 - life, 1.4) * smokeDensity;
+  }
+  smokeGeo.attributes.position.needsUpdate = true;
+  smokeGeo.attributes.color.needsUpdate = true;
+  smokeGeo.attributes.puff.needsUpdate = true;
+
+  // people: busy on the streets by day; at curfew each one walks to their
+  // own house (several share a house), disappears inside, and returns at dawn
+  crowd = keyframeVal(CROWD_KEYS, timeOfDay);
+  for (const p of walkers) {
+    const u = p.userData;
+    const home = buildings[u.homeIdx];
+
+    if (u.mode === 'out' && crowd < u.homeAt) {
+      u.mode = 'toHome'; u.wpIdx = 0;
+      // vendors face their first waypoint immediately, so the first step goes
+      // around the stand instead of into the counter
+      if (u.kind === 'vendor' && u.waypoints.length) {
+        const t0 = u.waypoints[u.wpIdx];
+        p.rotation.y = Math.atan2(t0.x - p.position.x, t0.z - p.position.z);
+      }
+    }
+    else if (u.mode === 'inside' && crowd > u.homeAt + 0.15) {
+      u.mode = 'appearing'; u.fade = 0;
+      u.wpIdx = Math.max((u.waypoints ? u.waypoints.length : 1) - 1, 0);
+    }
+
+    if (u.mode === 'inside') { p.visible = false; continue; }
+    p.visible = true;
+
+    if (u.mode === 'appearing') {
+      // quick fade-in at the door in the morning
+      u.fade = Math.min(u.fade + dt * 5, 1);
+      setPersonFade(p, u.fade);
+      if (u.fade >= 1) u.mode = 'toRoute';
+      continue;
+    }
+    if (u.mode === 'entering') {
+      // quick fade-out right at the doorway
+      u.fade = Math.max(u.fade - dt * 5, 0);
+      setPersonFade(p, u.fade);
+      if (u.fade <= 0) { u.mode = 'inside'; p.visible = false; }
+      continue;
+    }
+    setPersonFade(p, 1);
+
+    if (u.mode === 'out') {
+      if (u.kind === 'walk') {
+        u.angle += u.speed * dt;
+        const px = Math.cos(u.angle) * u.radius, pz = Math.sin(u.angle) * u.radius;
+        p.position.set(px, groundY(px, pz) + 0.01 + Math.abs(Math.sin(u.angle * 6 + u.phase)) * 0.015, pz);
+        // face the walking direction: tangent of the circular path
+        const dir = Math.sign(u.speed);
+        p.rotation.y = dir > 0 ? -u.angle : Math.PI - u.angle;
+        p.rotation.x = 0.05; // lean into the stride
+        swingLimbs(p, u.angle * 6 + u.phase, 0.6);
+      } else if (u.kind === 'vendor') {
+        // busy serving behind the stand
+        p.position.set(u.stallPos.x, groundY(u.stallPos.x, u.stallPos.z) + 0.01, u.stallPos.z);
+        p.rotation.y = u.stallRotY;
+        p.rotation.x = 0.02;
+        p.rotation.z = Math.sin(t * 1.3 + u.phase) * 0.03;
+        swingLimbs(p, t * 1.6 + u.phase, 0.2);
+      } else {
+        p.rotation.x = 0.01;
+        p.rotation.z = Math.sin(t * 1.5 + u.phase) * 0.04;
+        swingLimbs(p, t * 1.2 + u.phase, 0.12);
+      }
+    } else {
+      // toHome / toRoute: walk toward the target with a proper stride.
+      // Vendors follow waypoints so they walk around their stand, never through it.
+      let target;
+      if (u.mode === 'toHome') {
+        target = (u.kind === 'vendor' && u.wpIdx < u.waypoints.length)
+          ? u.waypoints[u.wpIdx] : home;
+      } else if (u.kind === 'vendor') {
+        target = u.wpIdx >= 0 ? u.waypoints[u.wpIdx] : u.stallPos;
+      } else if (u.kind === 'walk') {
+        target = tmpVec.set(Math.cos(u.angle) * u.radius, 0, Math.sin(u.angle) * u.radius);
+      } else {
+        target = u.basePos;
+      }
+      const dx = target.x - p.position.x, dz = target.z - p.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.07) {
+        if (u.mode === 'toHome') {
+          if (u.wpIdx < u.waypoints.length) u.wpIdx++;
+          else { u.mode = 'entering'; u.fade = 1; }
+        } else {
+          if (u.wpIdx >= 0) u.wpIdx--;
+          else { u.mode = 'out'; p.rotation.z = 0; p.rotation.x = 0; }
+        }
+      } else {
+        const hurry = u.mode === 'toHome' ? 1 + (1 - crowd) * 1.2 : 1;
+        const step = Math.min(0.55 * hurry * dt, dist);
+        if (dist > 0.15) {
+          // turn smoothly toward the target, then stride along the facing
+          const wantYaw = Math.atan2(dx, dz);
+          let dy = wantYaw - p.rotation.y;
+          dy = Math.atan2(Math.sin(dy), Math.cos(dy)); // shortest arc
+          p.rotation.y += dy * Math.min(1, dt * 9);
+          p.position.x += Math.sin(p.rotation.y) * step;
+          p.position.z += Math.cos(p.rotation.y) * step;
+        } else {
+          // final straight-in approach so nobody orbits the doorway
+          p.position.x += (dx / dist) * step;
+          p.position.z += (dz / dist) * step;
+          p.rotation.y = Math.atan2(dx, dz);
+        }
+        p.position.y = groundY(p.position.x, p.position.z) + 0.01 + Math.abs(Math.sin(u.walkPhase)) * 0.012;
+        u.walkPhase += step * 8;
+        p.rotation.x = 0.06; // leaning forward, walking with purpose
+        swingLimbs(p, u.walkPhase, 0.6);
+      }
+    }
+  }
+
+  // hill activity and the skating rink
+  hillFolkUpdate(dt, t);
+  skatersUpdate(dt, t);
+  jeepUpdate(dt, t);
+
+  // the carousel turns, horses bob up and down
+  carousel.rotation.y += dt * 0.8;
+  for (const h of carouselHorses) {
+    h.g.position.y = Math.sin(t * 2.4 + h.phase) * 0.05;
+  }
+
+  // žičnica chairs drift up the cable
+  for (const c of liftChairs) {
+    c.t = (c.t + dt * 0.045) % 1;
+    const p = liftA.clone().lerp(liftB, c.t);
+    c.g.position.copy(p);
+    c.g.rotation.y = Math.atan2(liftB.x - liftA.x, liftB.z - liftA.z);
+  }
+
+  // bunny: hop from spot to spot near the trees
+  {
+    const b = bunnyState;
+    if (b.wait > 0) {
+      b.wait -= dt;
+      bunny.position.y = groundY(bunny.position.x, bunny.position.z);
+      // ear twitches while resting
+      bunnyEarL.rotation.set(-0.15, 0, 0.12 + Math.sin(t * 9) * 0.08);
+      bunnyEarR.rotation.set(-0.15, 0, -0.12 - Math.sin(t * 9 + 1) * 0.08);
+    } else if (b.t < 1) {
+      b.t = Math.min(1, b.t + dt / b.dur);
+      const px = b.from.x + (b.to.x - b.from.x) * b.t;
+      const pz = b.from.z + (b.to.z - b.from.z) * b.t;
+      bunny.position.set(px, groundY(px, pz) + Math.sin(Math.PI * b.t) * 0.3, pz);
+      // ears stream back mid-hop
+      bunnyEarL.rotation.set(-0.5, 0, 0.05);
+      bunnyEarR.rotation.set(-0.5, 0, -0.05);
+      if (b.t >= 1) b.wait = rand(0.3, 1.6);
+    } else {
+      // pick the next landing spot: a short hop around the snowy band among the
+      // trees. The occupancy spots carry generous margins for placing props, far
+      // too wide for a little rabbit, so it only keeps clear of the things themselves
+      const roomy = (x, z) => spots.every(sp => Math.hypot(x - sp.x, z - sp.z) > sp.r * 0.85 + 0.05);
+      let tx = b.from.x, tz = b.from.z; // nowhere new? hop back to where it came from
+      for (let k = 0; k < 40; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const d = rand(0.3, 0.8); // small hop distance
+        const cx = bunny.position.x + Math.cos(a) * d;
+        const cz = bunny.position.z + Math.sin(a) * d;
+        const rr = Math.hypot(cx, cz);
+        if (rr < 2.0 || rr > 3.2) continue; // stay out among the trees
+        if (!roomy(cx, cz)) continue;       // don't land on props
+        tx = cx; tz = cz;
+        break;
+      }
+      b.from.set(bunny.position.x, 0, bunny.position.z);
+      b.to.set(tx, 0, tz);
+      b.t = 0;
+      if (Math.hypot(tx - bunny.position.x, tz - bunny.position.z) > 0.01)
+        bunny.rotation.y = Math.atan2(tx - bunny.position.x, tz - bunny.position.z);
+    }
+  }
+
+  // unicorn: mornings it rests in its barn (the doors swing open to let it in and out and
+  // close behind it), afternoons it walks the arc behind the houses with its wings folded,
+  // and at nightfall it trots to a clear spot, spreads its wings and flies loops over the
+  // village, until it comes home to land again before dawn
+  {
+    const u = uniState;
+    const TAU = Math.PI * 2, lerp = THREE.MathUtils.lerp, clamp = THREE.MathUtils.clamp;
+    const wantBarn = timeOfDay >= UNI_DAY[0] && timeOfDay < UNI_DAY[1];
+    const wantFly = timeOfDay >= UNI_FLY[0] || timeOfDay < UNI_FLY[1];
+    if (u.mode === 'patrol' && wantBarn) u.mode = 'toBarn';
+    else if (u.mode === 'patrol' && wantFly && u.pause <= 0) u.mode = 'toTakeoff';
+    else if (u.mode === 'toBarn' && !wantBarn) u.mode = 'patrol';
+    else if ((u.mode === 'toTakeoff' || u.mode === 'wings') && !wantFly) u.mode = 'patrol';
+    else if ((u.mode === 'enter' || u.mode === 'inBarn') && !wantBarn) u.mode = 'exit';
+    else if (u.mode === 'exit' && wantBarn) u.mode = 'enter';
+    else if (u.mode === 'fly' && !wantFly) {
+      // heading home: the next pass over its spot that leaves room for a gentle approach
+      // (it touches down just past the spot, so the last low hover stays inside the gap)
+      const d = u.flyDir;
+      let rem = (((UNI_SPOT + d * 0.08 - u.th) * d) % TAU + TAU) % TAU;
+      if (rem < 1.2) rem += TAU;
+      u.landTh = u.th + d * rem;
+      u.mode = 'land';
+    }
+
+    // pick where to face and step there once facing roughly that way
+    let targetYaw = u.yaw, stepping = false;
+    const aligned = () => Math.abs(wrapAngle(targetYaw - u.yaw)) < 0.35;
+    const px = u.x, py = u.y, pz = u.z;
+    if (u.mode === 'patrol' || u.mode === 'toBarn' || u.mode === 'toTakeoff') {
+      const goalA = u.mode === 'toBarn' ? BARN.a : UNI_SPOT;
+      if (u.mode !== 'patrol') u.dir = goalA >= u.angle ? 1 : -1;
+      // wings still out (just landed, or a take-off called off): fold them before turning or moving
+      const folded = u.wingOpen <= 0.1;
+      targetYaw = !folded ? u.yaw : u.dir > 0 ? -u.angle : Math.PI - u.angle;
+      if (u.pause > 0) {
+        u.pause -= dt;
+      } else if (folded && aligned()) {
+        if (u.mode === 'patrol') {
+          u.angle += u.speed * u.dir * dt;
+          if (u.angle >= u.maxA) { u.angle = u.maxA; u.dir = -1; u.pause = 1.4; }
+          else if (u.angle <= u.minA) { u.angle = u.minA; u.dir = 1; u.pause = 1.4; }
+        } else {
+          const da = goalA - u.angle;
+          u.angle += Math.sign(da) * Math.min(Math.abs(da), UNI_TROT * dt);
+          if (Math.abs(goalA - u.angle) < 1e-4) {
+            u.angle = goalA;
+            if (u.mode === 'toBarn') u.mode = 'enter';
+            else { u.mode = 'wings'; u.flyDir = u.dir; u.wingT = 0; }
+          }
+        }
+        stepping = true;
+      }
+      u.x = Math.cos(u.angle) * UNI_R;
+      u.z = Math.sin(u.angle) * UNI_R;
+    } else if (u.mode === 'wings') {
+      // stands tall while its wings unfold, then leaps
+      u.wingT += dt;
+      if (u.wingT > 1.5) { u.mode = 'takeoff'; u.th = u.th0 = u.angle; }
+    } else if (u.mode === 'takeoff' || u.mode === 'fly' || u.mode === 'land') {
+      // flying: th runs round the village; height and radius blend from the arc to the loop
+      const d = u.flyDir;
+      const tkP = () => Math.min(1, (u.th - u.th0) * d / UNI_TK_SPAN);
+      let w;
+      if (u.mode === 'takeoff') {
+        w = u.w = lerp(0.16, UNI_FLY_W, smoothstep(0, 0.7, tkP())); // a few strides, then the wings take over
+      } else {
+        const wT = u.mode === 'land' && (u.landTh - u.th) * d > 1.4 ? UNI_HURRY_W : UNI_FLY_W;
+        u.w += (wT - u.w) * Math.min(1, dt * 1.2);
+        w = u.w;
+        if (u.mode === 'land') w = Math.min(w, 0.14 + 0.56 * smoothstep(0, 0.9, (u.landTh - u.th) * d)); // slow to a walk
+      }
+      u.th += d * w * dt;
+      if (u.mode === 'land' && (u.landTh - u.th) * d < 0) u.th = u.landTh;
+      const th = u.th;
+      if (u.mode === 'takeoff') {
+        const p = tkP();
+        const r = lerp(UNI_R, uniPathR(th), smoothstep(0.45, 1, p));
+        u.x = Math.cos(th) * r; u.z = Math.sin(th) * r;
+        const g = groundY(u.x, u.z) - 0.01;
+        u.y = p < 0.13 ? lerp(g, UNI_Y_LOW, smoothstep(0.02, 0.13, p))        // leap up clear of its neighbours
+          : lerp(UNI_Y_LOW, uniPathY(th), smoothstep(0.13, 0.8, p));          // then climb out to the loop
+        if (p >= 1) u.mode = 'fly';
+      } else if (u.mode === 'fly') {
+        const r = uniPathR(th);
+        u.x = Math.cos(th) * r; u.z = Math.sin(th) * r;
+        u.y = uniPathY(th);
+      } else {
+        const rem = (u.landTh - th) * d;
+        const r = lerp(uniPathR(th), UNI_R, 1 - smoothstep(0.55, 1.1, rem));
+        u.x = Math.cos(th) * r; u.z = Math.sin(th) * r;
+        const g = groundY(u.x, u.z) - 0.01;
+        u.y = rem > 0.28 ? lerp(uniPathY(th), UNI_Y_LOW, 1 - smoothstep(0.28, 1.0, rem)) // glide down over the arc
+          : lerp(UNI_Y_LOW, g, 1 - smoothstep(0.04, 0.28, rem));                         // and hover down to land
+        if (rem <= 0) {
+          u.mode = 'patrol';
+          u.angle = ((u.landTh % TAU) + TAU) % TAU;
+          u.dir = d;
+          u.pause = 1.6; // stands a moment while it folds its wings
+        }
+      }
+      const dx = u.x - px, dz = u.z - pz;
+      if (dx * dx + dz * dz > 1e-10) targetYaw = Math.atan2(dx, dz);
+      stepping = true;
+    } else if (u.mode === 'enter' || u.mode === 'exit') {
+      const goal = u.mode === 'enter' ? BARN_STALL : BARN_GATE;
+      const dx = goal.x - u.x, dz = goal.z - u.z, dist = Math.hypot(dx, dz);
+      if (dist < 0.004) {
+        u.x = goal.x; u.z = goal.z;
+        if (u.mode === 'enter') u.mode = 'inBarn';
+        else { u.mode = 'patrol'; u.angle = BARN.a; u.dir = 1; u.pause = 0.3; u.doorHold = 4; }
+      } else {
+        targetYaw = Math.atan2(dx, dz);
+        if (u.door > 0.85 && aligned()) { // wait for the doors before walking through
+          const s = Math.min(dist, UNI_WALK * dt);
+          u.x += dx / dist * s;
+          u.z += dz / dist * s;
+          stepping = true;
+        }
+      }
+    } else {
+      targetYaw = BARN_ROT; // in the stall: turn round to face the doors, ready for the afternoon
+    }
+    const airborne = u.mode === 'takeoff' || u.mode === 'fly' || u.mode === 'land';
+    const groundH = groundY(u.x, u.z) - 0.01;
+    if (!airborne) u.y = groundH;
+    const air = airborne ? clamp((u.y - groundH) / 0.25, 0, 1) : 0; // 0 on its hooves .. 1 flying
+    const idt = 1 / Math.max(dt, 1e-4);
+    const yawErr = wrapAngle(targetYaw - u.yaw);
+    const yawStep = clamp(yawErr, -2.4 * dt, 2.4 * dt);
+    u.yaw = wrapAngle(u.yaw + yawStep);
+    const yawRate = yawStep * idt;
+    const walking = stepping || Math.abs(yawErr) > 0.02;
+    const trot = u.mode === 'toBarn' || u.mode === 'toTakeoff';
+
+    // barn doors swing open as it arrives, close once it is inside, and open
+    // again (it waits for them) when it heads out at noon
+    if (u.doorHold > 0) u.doorHold -= dt;
+    const doorWant = u.mode === 'enter' || u.mode === 'exit' || u.doorHold > 0 ||
+      (u.mode === 'toBarn' && Math.abs(BARN.a - u.angle) < 0.45);
+    u.door = clamp(u.door + (doorWant ? dt : -dt) * 0.9, 0, 1);
+    const swing = smoothstep(0, 1, u.door) * 2.5;
+    barnDoorL.rotation.y = -swing;
+    barnDoorR.rotation.y = swing;
+
+    // body: climbs nose-up, banks into the turns, bobs with each wing beat
+    const vy = (u.y - py) * idt, vh = Math.hypot(u.x - px, u.z - pz) * idt;
+    const pitchT = air * clamp(-Math.atan2(vy, vh + 0.05) * (vy > 0 ? 0.6 : 0.3), -0.55, 0.2);
+    const rollT = air * clamp(-yawRate * 0.5, -0.45, 0.45);
+    const pk = Math.min(1, dt * 3);
+    u.pitch += (pitchT - u.pitch) * pk;
+    u.roll += (rollT - u.roll) * pk;
+
+    // wings: folded down along its flanks on the ground; they unfold before take-off, beat
+    // hard on the climb and in slow easy strokes in cruise, and fold away again after landing
+    const wingsOut = u.mode === 'wings' || airborne;
+    u.wingOpen = clamp(u.wingOpen + dt * (wingsOut ? 0.9 : -0.8), 0, 1);
+    const wo = smoothstep(0, 1, u.wingOpen);
+    const ampT = u.mode === 'wings' ? (u.wingOpen > 0.95 ? 0.35 : 0.05)
+      : u.mode === 'takeoff' ? 0.75
+      : u.mode === 'land' ? 0.5
+      : u.mode === 'fly' ? 0.28 + 0.4 * clamp(vy * 4, 0, 1)
+      : 0;
+    const freq = u.mode === 'takeoff' ? 2.3 : u.mode === 'wings' ? 1.1 : 1.6;
+    u.flapAmp += (ampT - u.flapAmp) * Math.min(1, dt * 2.5);
+    u.flap = (u.flap + dt * freq * TAU) % TAU;
+    const flapA = 0.2 + u.flapAmp * Math.sin(u.flap);
+    uniWings.forEach((wg, i) => {
+      const s = i === 0 ? 1 : -1;
+      // folded: swept back along the body and turned down over the flank
+      wg.rotation.set(0, s * (1 - wo) * 1.5, s * lerp(2.0, flapA, wo));
+      poseUniWing(wg, wo);
+    });
+
+    const bob = airborne ? -Math.cos(u.flap) * 0.03 * u.flapAmp * air
+      : walking ? Math.abs(Math.sin(t * (trot ? 8 : 4))) * 0.012 : 0;
+    unicorn.position.set(u.x, u.y + bob, u.z);
+    unicorn.rotation.set(u.pitch, u.yaw, u.roll);
+
+    // legs: walk, trot, or gallop on the take-off run and landing; tucked up in flight
+    const sw = airborne ? Math.sin(t * 9) * 0.6 : walking ? Math.sin(t * (trot ? 9 : 5)) * (trot ? 0.55 : 0.45) : 0;
+    const tuck = Math.sin(t * 2.6) * 0.12;
+    const legGround = [sw, -sw, -sw, sw];
+    const legAir = [-1.0 + tuck, -0.85 + tuck, 0.8 - tuck, 0.95 - tuck];
+    uniLegs.forEach((leg, i) => { leg.rotation.x = lerp(legGround[i], legAir[i], air); });
+    // head nods with the stride; at home in the barn it dozes and looks around; it holds it
+    // high as its wings unfold, and looks into the turns as it flies
+    const resting = u.mode === 'inBarn' && !walking;
+    let headPitch = walking ? Math.sin(t * (trot || airborne ? 15 : 10)) * 0.05
+      : resting ? 0.16 + Math.sin(t * 0.55) * 0.1
+      : u.mode === 'wings' ? -0.2 + Math.sin(t * 2) * 0.03
+      : 0.04 + Math.sin(t * 1.3) * 0.03;
+    headPitch = lerp(headPitch, -0.12 + Math.sin(u.flap) * 0.04, air);
+    const headTurn = resting ? Math.sin(t * 0.27) * 0.35 : clamp(yawRate * 0.3, -0.3, 0.3) * air;
+    const hk = Math.min(1, dt * 3);
+    uniHead.rotation.x += (headPitch - uniHead.rotation.x) * hk;
+    uniHead.rotation.y += (headTurn - uniHead.rotation.y) * hk;
+    // tail sways, flicks higher while walking, and streams out behind in flight
+    uniTail.rotation.x = lerp(0.25 + Math.sin(t * (walking ? 3.2 : 1.8)) * (walking ? 0.3 : 0.15),
+      1.25 + Math.sin(t * 3.4) * 0.12, air);
+    uniTail.rotation.z = Math.sin(t * 1.7) * 0.2;
+
+    // stardust: a trail from its tail, hooves and wings in flight, and a shimmer off the
+    // wings while they unfold or fold away
+    const trailing = air > 0.02;
+    if (trailing || (u.wingOpen > 0.02 && u.wingOpen < 0.98)) {
+      unicorn.updateMatrix();
+      u.sparkAcc += dt * (trailing ? 70 * (0.35 + 0.65 * air) : 40);
+      while (u.sparkAcc >= 1) {
+        u.sparkAcc -= 1;
+        const k = Math.random();
+        if (!trailing || k < 0.45) { // somewhere along a wing's trailing edge
+          const wi = Math.random() < 0.5 ? 0 : 1, f = Math.random();
+          const wg = uniWings[wi];
+          wg.updateMatrix();
+          _sparkP.set((wi === 0 ? 1 : -1) * (0.04 + f * 0.42), 0, -0.05 - Math.random() * 0.12 * (1 - f))
+            .applyMatrix4(wg.matrix);
+        } else if (k < 0.75) {
+          _sparkP.set(0, 0.36, -0.3); // tail root
+        } else {
+          _sparkP.set(Math.random() < 0.5 ? 0.07 : -0.07, 0.1, Math.random() < 0.5 ? 0.15 : -0.15); // hooves
+        }
+        emitSpark(_sparkP.applyMatrix4(unicorn.matrix));
+      }
+    }
+  }
+  // stardust drifts down, twinkling, and fades out
+  for (let i = 0; i < SPARK_N; i++) {
+    if (sparkLife[i] <= 0) continue;
+    sparkLife[i] -= dt;
+    const i3 = i * 3;
+    sparkVel[i3 + 1] -= 0.03 * dt;
+    sparkPos[i3] += sparkVel[i3] * dt;
+    sparkPos[i3 + 1] += sparkVel[i3 + 1] * dt;
+    sparkPos[i3 + 2] += sparkVel[i3 + 2] * dt;
+    const k = Math.max(0, sparkLife[i] / sparkMax[i]);
+    const glow = Math.min(1.4, k * 2.2) * (0.6 + 0.5 * Math.sin(t * 17 + i * 2.3));
+    sparkCol[i3] = sparkBase[i3] * glow;
+    sparkCol[i3 + 1] = sparkBase[i3 + 1] * glow;
+    sparkCol[i3 + 2] = sparkBase[i3 + 2] * glow;
+  }
+  sparkGeo.attributes.position.needsUpdate = true;
+  sparkGeo.attributes.color.needsUpdate = true;
+
+  // ---- time of day ----
+  if (timeLapse) timeOfDay = (timeOfDay + dt * TIME_SPEED) % 24;
+  updateTimeUI();
+
+  const sunAng = (timeOfDay - 6) / 12 * Math.PI;
+  const sunAlt = Math.sin(sunAng);
+  const daylight = smoothstep(-0.12, 0.25, sunAlt);
+  const nightF = 1 - daylight;
+  const lampF = 1 - smoothstep(0.16, 0.42, daylight);    // street lights: on at dusk, off at dawn
+  smokeNight = lampF;                                    // fires lit for the evening: thicker smoke
+  const duskT = Math.max(0, 1 - Math.abs(sunAlt) / 0.3); // sunrise/sunset tint
+
+  // sky
+  const sky = C.skyNight.clone().lerp(C.skyDay, daylight).lerp(C.skyDusk, duskT * 0.4);
+  scene.background.copy(sky);
+  scene.fog.color.copy(sky);
+
+  // sun by day, moon by night
+  const elev = sunAlt >= 0 ? sunAlt : -sunAlt * 0.55;
+  moon.position.set(Math.cos(sunAng) * 11, 2 + Math.max(elev, 0.2) * 11, 7);
+  moon.intensity = 0.35 + 1.5 * daylight;
+  moon.color.copy(C.moonBlue).lerp(C.sunWarm, daylight).lerp(C.sunset, duskT * 0.55);
+
+  amb.intensity = 0.45 + 0.85 * daylight;
+  amb.color.copy(C.ambNight).lerp(C.ambDay, daylight);
+
+  starsMat.opacity = 0.9 * nightF;
+
+  // village glow, windows and street lamps
+  warm.intensity = 1.5 + 7 * lampF + Math.sin(t * 2.1) * 0.4 * lampF;
+  winMat.emissiveIntensity = 0.35 + 2.4 * lampF;
+  lamps.forEach((l, i) => { l.intensity = lampF * (2 + Math.sin(t * 3 + i * 1.7) * 0.25); });
+  lampBulbMats.forEach(m => { m.emissiveIntensity = 0.15 + 3.85 * lampF; });
+  lampGlows.forEach(m => { m.opacity = 0.38 * lampF; });
+  barnLight.intensity = lampF * (1.6 + Math.sin(t * 2.7) * 0.15);
+  barnLanternMat.emissiveIntensity = 0.15 + 3.85 * lampF;
+
+  // festive lights: on in the evening, twinkling through the night
+  // the unicorn's horn lights sparkle in a wave running up the spiral,
+  // gently by day and brightly once the street lamps come on
+  hornLights.forEach(({ mat, i }) => {
+    mat.emissiveIntensity = (0.55 + 2.2 * lampF) * (0.45 + 0.55 * Math.max(0, Math.sin(t * 4.5 - i * 0.9)));
+  });
+  // it shines softly in the dark, a moonlit white, so you can follow it across the night sky
+  uniWhite.emissiveIntensity = 0.32 * lampF;
+  uniWingMat.emissiveIntensity = 0.06 + 0.3 * lampF;
+  uniWingTipMats.forEach(m => { m.emissiveIntensity = 0.1 + 0.6 * lampF; });
+  festiveBulbs.forEach(({ mat, phase }) => {
+    mat.emissiveIntensity = lampF * (1.7 + Math.sin(t * 4 + phase) * 1.3);
+  });
+  // roofline strings on the houses and the barn: a wave of brightness chases along each one
+  stringBulbMats.forEach(({ mat, step }) => {
+    mat.emissiveIntensity = lampF * (1.5 + Math.sin(t * 3 - step * (Math.PI * 2 / STRING_STEPS)) * 1.2);
+  });
+  standGlowMats.forEach((s, i) => {
+    s.mat.emissiveIntensity = s.base * (0.45 + 0.9 * lampF + Math.sin(t * 5 + i * 2.1) * 0.12);
+  });
+  bigTreeLight.intensity = 0.6 + 2.4 * lampF;
+  bigTreeOrnaments.forEach((m, i) => {
+    m.material.emissiveIntensity = 0.35 + lampF * (1.3 + Math.sin(t * 3 + i * 1.3));
+  });
+  bannerFaces.forEach(f => { f.mat.emissiveIntensity = 0.25 + 0.5 * lampF; });
+
+  star.material.emissiveIntensity = 2 + lampF * 1.5 + Math.sin(t * 3);
+
+  // camera flight from a double-click or the zoom-out button
+  if (camFly.t < 1) {
+    camFly.t = Math.min(1, camFly.t + dt / camFly.dur);
+    const k = smoothstep(0, 1, camFly.t);
+    camera.position.lerpVectors(camFly.fromPos, camFly.toPos, k);
+    controls.target.lerpVectors(camFly.fromTgt, camFly.toTgt, k);
+  }
+  if (turnLeft !== 0) {
+    const step = Math.abs(turnLeft) < 0.002 ? turnLeft : turnLeft * Math.min(1, dt * 3);
+    turnLeft -= step;
+    camera.position.sub(HOME_TARGET).applyAxisAngle(UP, step).add(HOME_TARGET);
+    controls.target.sub(HOME_TARGET).applyAxisAngle(UP, step).add(HOME_TARGET);
+  }
+  controls.update();
+  keepViewInGlobe();
+  // up close the snowflakes shrink, so they drift past instead of blotting out the view
+  camLocal.set(camera.position.x, camera.position.y - GLOBE_Y, camera.position.z);
+  const camDist = camLocal.length();
+  snow.material.size = 0.1 * THREE.MathUtils.clamp(camDist / 14, 0.3, 1);
+  sparks.material.size = 0.09 * THREE.MathUtils.clamp(camDist / 14, 0.6, 1.3);
+  viewBtn.classList.toggle('show', camDist < 15 || controls.target.distanceTo(HOME_TARGET) > 0.8);
+  renderer.render(scene, camera);
+}
+
+// quick opacity fade for a whole person — they fade away, they never shrink
+function setPersonFade(group, opacity) {
+  for (const m of group.userData.mats) m.opacity = opacity;
+  group.visible = opacity > 0.02;
+}
+
+// swing arms & legs of a person group.
+// children order: legs (2 Groups) are added first, then arms (2 Groups)
+function swingLimbs(group, phase, amp) {
+  const groups = group.children.filter(c => c.type === 'Group');
+  if (groups.length >= 4) {
+    groups[0].rotation.x =  Math.sin(phase) * amp;
+    groups[1].rotation.x = -Math.sin(phase) * amp;
+    groups[2].rotation.x = -Math.sin(phase) * amp * 0.8;
+    groups[3].rotation.x =  Math.sin(phase) * amp * 0.8;
+  }
+}
+
+animate();
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
