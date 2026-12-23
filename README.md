@@ -31,6 +31,7 @@ Messages can be up to 140 characters. Without one, the greeting is on both sides
 | Right-drag | Pan |
 | Shake the globe | Stir up the snow |
 | Time slider, pause button | Set the time of day, or pause it |
+| Focus view | Show only the globe; tap or press Esc to bring the controls back |
 | EN / SL | Switch the language of the page and the greeting |
 
 The page starts in Slovenian if that is the browser's language, otherwise in English.

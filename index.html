@@ -37,14 +37,14 @@
     stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
   }
   .icon .solid { fill: var(--gold); }
-  .panel, .btn {
+  .panel, .btn, #focusNote {
     box-sizing: border-box; height: 42px; display: flex; align-items: center;
     color: var(--cream); font-family: Georgia, serif; font-size: 14px;
     background: var(--glass); border: 1px solid var(--line); border-radius: 21px;
     box-shadow: 0 4px 18px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 233, 176, .1);
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
-  .panel { position: fixed; z-index: 10; }
+  .panel { position: fixed; z-index: 10; transition: opacity .4s; }
   .btn {
     gap: 9px; padding: 0 17px 0 14px; white-space: nowrap; cursor: pointer;
     transition: background .2s, border-color .2s, opacity .4s, transform .1s;
@@ -110,6 +110,15 @@
   }
   #msgInput::placeholder { color: var(--cream); opacity: .6; }
   #copyBtn:not(.done) .check, #copyBtn.done .link { display: none; }
+  #focusBtn { position: fixed; top: 66px; right: 16px; z-index: 10; }
+  /* focus view: just the globe */
+  body.focus :is(.btn, .panel, #hint, #credit) { opacity: 0; visibility: hidden; pointer-events: none; }
+  #focusNote {
+    position: fixed; bottom: 40px; left: 50%; transform: translateX(-50%); z-index: 11;
+    height: 38px; padding: 0 18px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .6s;
+  }
+  #focusNote.show { opacity: 1; }
   #gifDlg {
     box-sizing: border-box; width: min(760px, calc(100vw - 24px)); padding: 20px; text-align: center;
     color: var(--cream); font-family: Georgia, serif; font-size: 15px;
@@ -166,6 +175,8 @@
   <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
   <button type="button" data-lang="sl" aria-pressed="false" title="Slovenščina">SL</button>
 </div>
+<button type="button" id="focusBtn" class="btn" title="show only the globe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Focus view</span></button>
+<div id="focusNote" role="status"></div>
 <div id="msgUI" class="panel">
   <input type="text" id="msgInput" maxlength="140" autocomplete="off"
     aria-label="Message on the back of the banner" placeholder="Message for the back of the banner…" />
@@ -2465,6 +2476,8 @@ const banner = new THREE.Group();
     ['#turnBtn', 'title', 'turn the globe to the other side of the banner', 'obrni kroglo na drugo stran napisa'],
     ['#copyBtn span', 'textContent', 'Copy link', 'Kopiraj povezavo'],
     ['#copyBtn', 'title', 'copy a link to the globe with this message', 'kopiraj povezavo do krogle s tem sporočilom'],
+    ['#focusBtn span', 'textContent', 'Focus view', 'Samo krogla'],
+    ['#focusBtn', 'title', 'show only the globe', 'pokaži samo kroglo'],
     ['#gifBtn span', 'textContent', 'Make GIF', 'Ustvari GIF'],
     ['#gifBtn', 'title', 'make an animated GIF with this message', 'ustvari animiran GIF s tem sporočilom'],
     ['#gifShare span', 'textContent', 'Share', 'Deli'],
@@ -2537,9 +2550,37 @@ const banner = new THREE.Group();
     }
   });
 
+  // ---- focus view: only the globe, until Esc or a tap brings the controls back
+  const FOCUS_NOTE = { en: 'Tap or press Esc to show the controls', sl: 'Tapni ali pritisni Esc za prikaz gumbov' };
+  const focusBtn = document.getElementById('focusBtn'), focusNote = document.getElementById('focusNote');
+  let noteTimer, tapTimer, downAt = null;
+  const inFocus = () => document.body.classList.contains('focus');
+  const setFocusView = on => {
+    clearTimeout(noteTimer); clearTimeout(tapTimer);
+    document.body.classList.toggle('focus', on);
+    focusNote.textContent = on ? FOCUS_NOTE[lang] : '';
+    focusNote.classList.toggle('show', on);
+    if (on) noteTimer = setTimeout(() => focusNote.classList.remove('show'), 2800);
+    else focusBtn.focus({ focusVisible: false });
+  };
+  focusBtn.addEventListener('click', () => setFocusView(true));
+  addEventListener('keydown', ev => { if (ev.key === 'Escape' && inFocus()) setFocusView(false); });
+  // a tap, not a drag or a pinch; and a double-click still flies closer
+  renderer.domElement.addEventListener('pointerdown', ev => {
+    clearTimeout(tapTimer);
+    downAt = ev.isPrimary && ev.button === 0 ? { x: ev.clientX, y: ev.clientY, t: ev.timeStamp } : null;
+  });
+  renderer.domElement.addEventListener('pointerup', ev => {
+    if (!inFocus() || !downAt || !ev.isPrimary) return;
+    const tap = Math.hypot(ev.clientX - downAt.x, ev.clientY - downAt.y) < 8 && ev.timeStamp - downAt.t < 400;
+    downAt = null;
+    if (tap) tapTimer = setTimeout(() => setFocusView(false), 320);
+  });
+  renderer.domElement.addEventListener('dblclick', () => clearTimeout(tapTimer));
+
   // ---- a GIF of your own: one turn of the globe through a whole day, made right here in the
   // browser. The message goes on the front of the banner, where the first frame shows it
-  const GIF = { w: 720, h: 378, frames: 72, delay: 100, hold: 1600, start: 20 };
+  const GIF = { w: 1200, h: 630, oversample: 2, frames: 72, delay: 100, hold: 1600, start: 20 };
   const GIF_TEXT = {
     en: { busy: 'Making your GIF…', wait: 'This can take up to a minute. Please keep this page open.',
       done: 'Your GIF is ready', size: mb => `${mb} MB`, fail: 'The GIF could not be made. Check your connection and try again.' },
@@ -2550,12 +2591,50 @@ const banner = new THREE.Group();
   const gifDlg = $('gifDlg'), gifBar = $('gifBar').firstElementChild;
   let gifUrl = null, gifFile = null;
 
+  // turns pixels into palette numbers: a faint fixed dither smooths the night sky, and a
+  // pixel that has barely changed since the last frame is left as it was (packs very small)
+  function gifMapper(palette, w, clear) {
+    const near = new Int16Array(1 << 21).fill(-1); // nearest palette colour, per 7-bit r, g, b
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v - 7.5) * 0.4);
+    const nearest = key => {
+      const r = (key >> 14) * 2 + 1, g = (key >> 7 & 127) * 2 + 1, b = (key & 127) * 2 + 1;
+      let best = 0, bestD = Infinity;
+      for (let i = 0; i < clear; i++) {
+        const c = palette[i], dr = c[0] - r, dg = c[1] - g, db = c[2] - b;
+        const d = dr * dr * 2 + dg * dg * 4 + db * db * 3; // the eye is keenest on green
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      return near[key] = best;
+    };
+    const alike = new Uint8Array(clear * clear); // pairs too close to tell apart in motion
+    for (let i = 0; i < clear; i++) for (let j = 0; j < clear; j++) {
+      const a = palette[i], b = palette[j];
+      alike[i * clear + j] = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 <= 40 ? 1 : 0;
+    }
+    let shown = null; // what is on screen so far
+    return px => {
+      const n = px.length / 4, out = new Uint8Array(n), first = !shown;
+      if (first) shown = new Uint8Array(n);
+      for (let k = 0; k < n; k++) {
+        const d = BAYER[(k % w & 3) + (((k / w | 0) & 3) << 2)];
+        const r = px[k * 4] + d, g = px[k * 4 + 1] + d, b = px[k * 4 + 2] + d;
+        const key = (r < 0 ? 0 : r > 255 ? 127 : r >> 1) << 14 |
+          (g < 0 ? 0 : g > 255 ? 127 : g >> 1) << 7 | (b < 0 ? 0 : b > 255 ? 127 : b >> 1);
+        const c = near[key] < 0 ? nearest(key) : near[key];
+        if (!first && alike[c * clear + shown[k]]) out[k] = clear;
+        else out[k] = shown[k] = c;
+      }
+      return out;
+    };
+  }
+
   async function makeGif() {
-    const { GIFEncoder, quantize, applyPalette } =
+    const { GIFEncoder, quantize } =
       await import('https://cdn.jsdelivr.net/npm/gifenc@1.0.3/dist/gifenc.esm.js');
     const { w, h, frames } = GIF;
     const cv = $('gifCanvas');
     const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
     const breathe = () => new Promise(r => setTimeout(r)); // lets the progress show, and Close work
 
     // borrow the scene, and hand it back as it was
@@ -2563,7 +2642,7 @@ const banner = new THREE.Group();
     sceneBusy = true;
     try {
       camFly.t = 1; turnLeft = 0; timeLapse = false;
-      renderer.setPixelRatio(1);
+      renderer.setPixelRatio(GIF.oversample); // drawn larger and shrunk, for crisp lettering
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -2586,7 +2665,7 @@ const banner = new THREE.Group();
       };
 
       // one palette for the whole day, from a few moments spread over it
-      const SAMPLES = 9, STEP = 5;
+      const SAMPLES = 12, STEP = 11;
       const perShot = Math.ceil(w * h / STEP);
       const sample = new Uint32Array(perShot * SAMPLES);
       for (let i = 0; i < SAMPLES; i++) {
@@ -2595,21 +2674,17 @@ const banner = new THREE.Group();
         await breathe();
         if (!gifDlg.open) return null;
       }
-      const palette = quantize(new Uint8Array(sample.buffer), 200);
+      const palette = quantize(new Uint8Array(sample.buffer), 255);
       const CLEAR = palette.length; // "same as the frame before", which packs very small
       palette.push([0, 0, 0]);
 
-      const gif = GIFEncoder();
-      let before = null;
+      const gif = GIFEncoder(), toIndex = gifMapper(palette, w, CLEAR);
       shoot(0, 100, 0.04); // let everyone settle into the evening
       for (let i = 0; i < frames; i++) {
-        const index = applyPalette(shoot(i / frames, 5, 0.04), palette.slice(0, CLEAR));
-        const out = before ? index.map((c, k) => c === before[k] ? CLEAR : c) : index;
-        gif.writeFrame(out, w, h, {
-          palette: before ? undefined : palette, repeat: 0, dispose: 1,
-          transparent: !!before, transparentIndex: CLEAR, delay: before ? GIF.delay : GIF.hold
+        gif.writeFrame(toIndex(shoot(i / frames, 5, 0.04)), w, h, {
+          palette: i ? undefined : palette, repeat: 0, dispose: 1,
+          transparent: i > 0, transparentIndex: CLEAR, delay: i ? GIF.delay : GIF.hold
         });
-        before = index;
         gifBar.style.width = `${(i + 1) / frames * 100}%`;
         await breathe();
         if (!gifDlg.open) return null;
