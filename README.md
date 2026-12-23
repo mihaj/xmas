@@ -17,7 +17,7 @@ The message appears on the back of the banner; **Turn** swings the view round to
 https://xmas.mihajakovac.com/?message=Happy%20holidays!
 ```
 
-Messages can be up to 140 characters. Without one, the greeting is on both sides. The message is part of the link, so anyone who has the link can read it.
+Messages can be up to 140 characters. Press Enter for a new line (`%0A` in a link); the banner holds up to four. Without one, the greeting is on both sides. The message is part of the link, so anyone who has the link can read it.
 
 **Make GIF** turns the globe through a whole day with your message on the front of the banner, and gives you an animated GIF to download or share. Choose **For LinkedIn** for a smaller file that fits its limits. It is made in your browser; nothing is uploaded.
 
@@ -29,9 +29,9 @@ Messages can be up to 140 characters. Without one, the greeting is on both sides
 | Scroll | Zoom in where you point |
 | Double-click | Fly closer |
 | Right-drag | Pan |
-| Shake the globe | Stir up the snow |
+| Shake | Stir up the snow |
 | Time slider, pause button | Set the time of day, or pause it |
-| Focus view | Show only the globe; tap or press Esc to bring the controls back |
+| Focus | Show only the globe; tap or press Esc to bring the controls back |
 | EN / SL | Switch the language of the page and the greeting |
 
 The page starts in Slovenian if that is the browser's language, otherwise in English.

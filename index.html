@@ -58,17 +58,17 @@
   .panel .btn:hover { background: rgba(230, 191, 85, .16); }
   .panel .icon { width: 16px; height: 16px; }
 
-  #shakeBtn { position: fixed; top: 16px; left: 16px; z-index: 10; }
+  #mainBtns { position: fixed; top: 16px; left: 16px; z-index: 10; display: flex; gap: 8px; }
   #shakeBtn .icon { transition: transform .6s; }
   #shakeBtn:hover .icon { transform: rotate(60deg); }
   #viewBtn { position: fixed; top: 66px; left: 16px; z-index: 10; opacity: 0; pointer-events: none; visibility: hidden; }
   #viewBtn.show { opacity: 1; pointer-events: auto; visibility: visible; }
 
-  #timeUI { top: 16px; left: 50%; transform: translateX(-50%); gap: 11px; padding: 0 5px 0 15px; }
+  #timeUI { max-width: calc(100vw - 16px); top: 16px; left: 50%; transform: translateX(-50%); gap: 11px; padding: 0 5px 0 15px; }
   #timeLabel { min-width: 42px; font-variant-numeric: tabular-nums lining-nums; }
   #timeUI:not(.day) .sun, #timeUI.day .moon { display: none; }
   #timeSlider {
-    -webkit-appearance: none; appearance: none; width: 210px; height: 20px; margin: 0;
+    -webkit-appearance: none; appearance: none; width: 210px; min-width: 0; height: 20px; margin: 0;
     background: none; border-radius: 10px; cursor: pointer;
   }
   /* the track brightens toward noon */
@@ -101,17 +101,17 @@
   :is(#langUI, #gifSizes) button[aria-pressed="true"] { background: var(--gold); color: #0b1026; }
 
   #msgUI {
-    bottom: 42px; left: 50%; transform: translateX(-50%); gap: 8px; height: 46px; border-radius: 23px;
+    bottom: 42px; left: 50%; transform: translateX(-50%); gap: 8px; height: auto; min-height: 46px; border-radius: 23px;
     width: min(680px, calc(100vw - 24px)); padding: 0 7px 0 16px; transition: border-color .2s;
   }
   #msgUI:focus-within { border-color: var(--gold); }
   #msgInput {
-    flex: 1; min-width: 0; padding: 0; background: none; border: none; outline: none;
-    color: var(--cream); font-family: Georgia, serif; font-size: 16px; text-overflow: ellipsis;
+    flex: 1; min-width: 0; padding: 0; margin: 11px 0; background: none; border: none; outline: none; resize: none;
+    color: var(--cream); font-family: Georgia, serif; font-size: 16px; line-height: 22px; height: 22px;
+    max-height: 110px; overflow-y: auto; scrollbar-width: none; /* grows with the text, up to five lines */
   }
-  #msgInput::placeholder { color: var(--cream); opacity: .6; }
+  #msgInput::placeholder { color: var(--cream); opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #copyBtn:not(.done) .check, #copyBtn.done .link { display: none; }
-  #focusBtn { position: fixed; top: 66px; right: 16px; z-index: 10; }
   /* focus view: just the globe */
   body.focus :is(.btn, .panel, #hint, #credit) { opacity: 0; visibility: hidden; pointer-events: none; }
   #focusNote {
@@ -134,6 +134,10 @@
   #gifNote { margin: 12px 0 16px; line-height: 1.4; }
   #gifDlg .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
   #gifDlg a.btn { text-decoration: none; }
+  @media (max-width: 370px) { /* the smallest phones: no room for this label beside the language switch */
+    #focusBtn { width: 42px; padding: 0; justify-content: center; }
+    #focusBtn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
   #credit {
     position: fixed; bottom: 14px; right: 16px; z-index: 10; white-space: nowrap;
     color: #cfe3ff; font-family: Georgia, serif; font-size: 12px; text-shadow: 0 0 8px #000;
@@ -164,7 +168,10 @@
 </script>
 </head>
 <body>
-<button type="button" id="shakeBtn" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M3.800 7.250l16.400 9.500M3.800 16.750l16.400-9.500M9.500 4.300 12 6.800l2.500-2.500M9.500 19.700l2.500-2.500 2.500 2.500M4.100 10.700l3.400-.9-.9-3.400M19.900 13.300l-3.400.9.9 3.400M4.100 13.300l3.400.9-.9 3.400M19.900 10.700l-3.400-.9.9-3.400"/></svg><span>Shake the globe</span></button>
+<div id="mainBtns">
+  <button type="button" id="shakeBtn" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M3.800 7.250l16.400 9.500M3.800 16.750l16.400-9.500M9.500 4.300 12 6.800l2.500-2.500M9.500 19.700l2.500-2.500 2.500 2.500M4.100 10.700l3.400-.9-.9-3.400M19.900 13.300l-3.400.9.9 3.400M4.100 13.300l3.400.9-.9 3.400M19.900 10.700l-3.400-.9.9-3.400"/></svg><span>Shake</span></button>
+  <button type="button" id="focusBtn" class="btn" title="show only the globe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Focus</span></button>
+</div>
 <button type="button" id="viewBtn" class="btn" title="zoom back out to the whole globe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.200 16.600a8 8 0 1 1 9.600 0M6.500 16.600h11l1.700 4.900H4.800zM12 5.800l3.200 6.200H8.800zM12 12v2"/></svg><span>Whole globe</span></button>
 <div id="timeUI" class="panel">
   <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.300 8.300 0 0 1 9.800 4a8.300 8.300 0 1 0 10.200 10.200z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.300M12 19.200v2.300M2.500 12h2.300M19.200 12h2.300M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M5.300 18.700l1.600-1.600M17.100 6.900l1.600-1.600"/></svg>
@@ -176,11 +183,10 @@
   <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
   <button type="button" data-lang="sl" aria-pressed="false" title="Slovenščina">SL</button>
 </div>
-<button type="button" id="focusBtn" class="btn" title="show only the globe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>Focus view</span></button>
 <div id="focusNote" role="status"></div>
 <div id="msgUI" class="panel">
-  <input type="text" id="msgInput" maxlength="140" autocomplete="off"
-    aria-label="Message on the back of the banner" placeholder="Message for the back of the banner…" />
+  <textarea id="msgInput" rows="1" maxlength="140" autocomplete="off"
+    aria-label="Message on the back of the banner" placeholder="Message for the back of the banner…"></textarea>
   <button type="button" id="turnBtn" class="btn" title="turn the globe to the other side of the banner"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500v4.300h-4.300"/></svg><span>Turn</span></button>
   <button type="button" id="copyBtn" class="btn" title="copy a link to the globe with this message"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1.200 1.200M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200"/></svg><svg class="icon check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19.500 7"/></svg><span>Copy link</span></button>
   <button type="button" id="gifBtn" class="btn" title="make an animated GIF with this message"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M8 5v14M16 5v14M3.500 9.700H8M3.500 14.300H8M16 9.700h4.500M16 14.300h4.500"/></svg><span>Make GIF</span></button>
@@ -2376,16 +2382,22 @@ function drawBanner(ctx, text) {
   snowflake(170, H / 2, 84);
   snowflake(W - 170, H / 2, 84);
 
-  // golden lettering: whichever of one, two or three lines lets the letters be biggest
+  // golden lettering: line breaks in the text are kept, and long lines are wrapped further,
+  // one at a time and up to four in all, as long as that makes the letters bigger
   const maxW = W - 600, maxH = H - 100, LINE = 1.12;
   const font = fs => `bold ${fs}px Georgia, 'Times New Roman', serif`;
   ctx.font = font(100);
+  const width = l => ctx.measureText(l).width;
+  const parts = text.split('\n').map(t => ({ t, n: 1, lines: [t] }));
   let best = { fs: 0, lines: [] };
-  for (let n = 1; n <= 3; n++) {
-    const lines = wrapBanner(ctx, text, n);
-    const widest = Math.max(1, ...lines.map(l => ctx.measureText(l).width));
-    const fs = Math.min(230, 100 * maxW / widest, maxH / (lines.length * LINE));
+  for (;;) {
+    const lines = parts.flatMap(p => p.lines);
+    const fs = Math.min(230, 100 * maxW / Math.max(1, ...lines.map(width)), maxH / (lines.length * LINE));
     if (fs > best.fs) best = { fs, lines };
+    if (lines.length >= 4) break;
+    const longest = parts.reduce((p, q) => Math.max(...q.lines.map(width)) > Math.max(...p.lines.map(width)) ? q : p);
+    longest.lines = wrapBanner(ctx, longest.t, ++longest.n);
+    if (longest.lines.length < longest.n) break; // out of words to break at
   }
   const { fs, lines } = best;
   ctx.save();
@@ -2469,7 +2481,7 @@ const banner = new THREE.Group();
   const MSG_MAX = 140;
   // everything on the page around the globe: [selector, property or attribute, English, Slovenian]
   const UI_TEXT = [
-    ['#shakeBtn span', 'textContent', 'Shake the globe', 'Stresi kroglo'],
+    ['#shakeBtn span', 'textContent', 'Shake', 'Stresi'],
     ['#viewBtn span', 'textContent', 'Whole globe', 'Cela krogla'],
     ['#viewBtn', 'title', 'zoom back out to the whole globe', 'nazaj na pogled cele krogle'],
     ['#timeSlider', 'aria-label', 'Time of day', 'Ura dneva'],
@@ -2481,7 +2493,7 @@ const banner = new THREE.Group();
     ['#turnBtn', 'title', 'turn the globe to the other side of the banner', 'obrni kroglo na drugo stran napisa'],
     ['#copyBtn span', 'textContent', 'Copy link', 'Kopiraj povezavo'],
     ['#copyBtn', 'title', 'copy a link to the globe with this message', 'kopiraj povezavo do krogle s tem sporočilom'],
-    ['#focusBtn span', 'textContent', 'Focus view', 'Samo krogla'],
+    ['#focusBtn span', 'textContent', 'Focus', 'Fokus'],
     ['#focusBtn', 'title', 'show only the globe', 'pokaži samo kroglo'],
     ['#gifBtn span', 'textContent', 'Make GIF', 'Ustvari GIF'],
     ['#gifBtn', 'title', 'make an animated GIF with this message', 'ustvari animiran GIF s tem sporočilom'],
@@ -2503,7 +2515,16 @@ const banner = new THREE.Group();
   const langBtns = [...document.querySelectorAll('#langUI button')];
   let lang = /^sl\b/i.test(navigator.language || '') ? 'sl' : 'en';
 
-  const message = () => msgInput.value.replace(/\s+/g, ' ').trim();
+  const MSG_LINES = 4; // as many as the banner holds; any more run on in the last one
+  const message = () => {
+    const lines = msgInput.value.split(/\r?\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return [...lines.slice(0, MSG_LINES - 1), lines.slice(MSG_LINES - 1).join(' ')].filter(Boolean).join('\n');
+  };
+  const fitInput = () => { // as tall as its text
+    msgInput.style.height = '22px';
+    msgInput.style.height = (msgInput.value ? msgInput.scrollHeight : 22) + 'px';
+  };
+  addEventListener('resize', fitInput);
   const updateBanner = () => {
     // without a message the greeting is on both sides
     [GREETINGS[lang], message() || GREETINGS[lang]].forEach((text, i) => {
@@ -2537,9 +2558,11 @@ const banner = new THREE.Group();
 
   msgInput.value = (new URLSearchParams(location.search).get('message') || '').slice(0, MSG_MAX);
   updatePage();
+  fitInput();
 
   langBtns.forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; updatePage(); }));
   msgInput.addEventListener('input', () => {
+    fitInput();
     updateBanner();
     // keep the address bar in step, so it can be shared as it is
     try { history.replaceState(null, '', messageUrl()); } catch { /* not allowed here: Copy link still works */ }
