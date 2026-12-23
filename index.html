@@ -2371,6 +2371,27 @@ const banner = new THREE.Group();
 // ---------- banner texts: language switch, and a message of your own on the back ----------
 {
   const MSG_MAX = 140;
+  // everything on the page around the globe: [selector, property or attribute, English, Slovenian]
+  const UI_TEXT = [
+    ['#shakeBtn', 'textContent', '❄️ Shake the globe', '❄️ Stresi kroglo'],
+    ['#viewBtn', 'textContent', '🔭 Whole globe', '🔭 Cela krogla'],
+    ['#viewBtn', 'title', 'zoom back out to the whole globe', 'nazaj na pogled cele krogle'],
+    ['#timeSlider', 'aria-label', 'Time of day', 'Ura dneva'],
+    ['#timePlay', 'title', 'play/pause time-lapse', 'predvajaj/ustavi potek dneva'],
+    ['#langUI', 'aria-label', 'Language', 'Jezik'],
+    ['#msgInput', 'placeholder', 'Message for the back of the banner…', 'Sporočilo za hrbtno stran napisa…'],
+    ['#msgInput', 'aria-label', 'Message on the back of the banner', 'Sporočilo na hrbtni strani napisa'],
+    ['#turnBtn', 'textContent', '🔄 Turn', '🔄 Obrni'],
+    ['#turnBtn', 'title', 'turn the globe to the other side of the banner', 'obrni kroglo na drugo stran napisa'],
+    ['#copyBtn', 'textContent', '🔗 Copy link', '🔗 Kopiraj povezavo'],
+    ['#copyBtn', 'title', 'copy a link to the globe with this message', 'kopiraj povezavo do krogle s tem sporočilom'],
+    ['#hint', 'textContent',
+      'drag to orbit \u00a0•\u00a0 scroll to zoom in where you point \u00a0•\u00a0 double-click to fly closer \u00a0•\u00a0 right-drag to pan',
+      'povleci za vrtenje \u00a0•\u00a0 kolešček za približanje \u00a0•\u00a0 dvojni klik za bližji pogled \u00a0•\u00a0 desni gumb in povleci za premik']
+  ];
+  const TITLE = { en: 'Glass Snow Globe — Christmas Village', sl: 'Snežna krogla — božična vas' };
+  const COPIED = { en: '✓ Copied', sl: '✓ Kopirano' };
+  const COPY_PROMPT = { en: 'Copy this link:', sl: 'Kopiraj to povezavo:' };
   const msgInput = document.getElementById('msgInput');
   const langBtns = [...document.querySelectorAll('#langUI button')];
   let lang = /^sl\b/i.test(navigator.language || '') ? 'sl' : 'en';
@@ -2385,7 +2406,19 @@ const banner = new THREE.Group();
       drawBanner(f.ctx, text);
       f.tex.needsUpdate = true;
     });
+  };
+  let copyTimer;
+  const updatePage = () => {
+    clearTimeout(copyTimer); // a "Copied" note still showing gives way to the new label
+    document.documentElement.lang = lang;
+    document.title = TITLE[lang];
+    for (const [sel, prop, en, sl] of UI_TEXT) {
+      const el = document.querySelector(sel), text = lang === 'sl' ? sl : en;
+      if (prop === 'textContent') el.textContent = text;
+      else el.setAttribute(prop, text);
+    }
     langBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+    updateBanner();
   };
   const messageUrl = () => {
     const url = new URL(location.href);
@@ -2395,25 +2428,24 @@ const banner = new THREE.Group();
   };
 
   msgInput.value = (new URLSearchParams(location.search).get('message') || '').slice(0, MSG_MAX);
-  updateBanner();
+  updatePage();
 
-  langBtns.forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; updateBanner(); }));
+  langBtns.forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; updatePage(); }));
   msgInput.addEventListener('input', () => {
     updateBanner();
     // keep the address bar in step, so it can be shared as it is
     try { history.replaceState(null, '', messageUrl()); } catch { /* not allowed here: Copy link still works */ }
   });
 
-  const copyBtn = document.getElementById('copyBtn'), copyLabel = copyBtn.textContent;
-  let copyTimer;
+  const copyBtn = document.getElementById('copyBtn');
   copyBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(messageUrl());
-      copyBtn.textContent = '✓ Copied';
+      copyBtn.textContent = COPIED[lang];
       clearTimeout(copyTimer);
-      copyTimer = setTimeout(() => { copyBtn.textContent = copyLabel; }, 1600);
+      copyTimer = setTimeout(updatePage, 1600);
     } catch {
-      prompt('Copy this link:', messageUrl());
+      prompt(COPY_PROMPT[lang], messageUrl());
     }
   });
 }
