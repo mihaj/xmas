@@ -92,11 +92,23 @@
     font-family: Georgia, serif; font-size: 13px;
   }
   #msgUI button:hover { background: rgba(212, 175, 55, 0.18); }
+  #credit {
+    position: fixed; bottom: 14px; right: 16px; z-index: 10; white-space: nowrap;
+    color: #cfe3ff; font-family: Georgia, serif; font-size: 12px; text-shadow: 0 0 8px #000;
+  }
+  #credit a { color: #ffe9b0; }
+  #credit a:hover { color: #ffffff; }
+  @media (max-width: 1360px) { /* no room beside the hint: the credit gets the bottom line to itself */
+    #credit { bottom: 8px; }
+    #hint { bottom: 30px; }
+    #msgUI { bottom: 56px; }
+  }
   @media (max-width: 760px) { /* the time slider drops below the buttons */
     #timeUI { top: 112px; }
     #msgUI { flex-wrap: wrap; justify-content: flex-end; padding: 10px; }
     #msgInput { flex-basis: 100%; padding: 0 6px; }
-    #hint { white-space: normal; width: 92vw; text-align: center; font-size: 11px; bottom: 8px; }
+    #hint { white-space: normal; width: 92vw; text-align: center; font-size: 11px; bottom: 28px; }
+    #msgUI { bottom: 62px; }
   }
 </style>
 <script type="importmap">
@@ -127,6 +139,8 @@
   <button type="button" id="copyBtn" title="copy a link to the globe with this message">🔗 Copy link</button>
 </div>
 <div id="hint">drag to orbit &nbsp;•&nbsp; scroll to zoom in where you point &nbsp;•&nbsp; double-click to fly closer &nbsp;•&nbsp; right-drag to pan</div>
+<div id="credit"><span id="creditBy">Created by</span> Miha Jakovac (<a href="mailto:miha@mjc.si">miha@mjc.si</a>) ·
+  <a href="https://www.linkedin.com/in/mihajakovac/" target="_blank" rel="noopener">LinkedIn</a></div>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -2404,6 +2418,7 @@ const banner = new THREE.Group();
     ['#turnBtn', 'title', 'turn the globe to the other side of the banner', 'obrni kroglo na drugo stran napisa'],
     ['#copyBtn', 'textContent', '🔗 Copy link', '🔗 Kopiraj povezavo'],
     ['#copyBtn', 'title', 'copy a link to the globe with this message', 'kopiraj povezavo do krogle s tem sporočilom'],
+    ['#creditBy', 'textContent', 'Created by', 'Izdelava:'],
     ['#hint', 'textContent',
       'drag to orbit \u00a0•\u00a0 scroll to zoom in where you point \u00a0•\u00a0 double-click to fly closer \u00a0•\u00a0 right-drag to pan',
       'povleci za vrtenje \u00a0•\u00a0 kolešček za približanje \u00a0•\u00a0 dvojni klik za bližji pogled \u00a0•\u00a0 desni gumb in povleci za premik']
