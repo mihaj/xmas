@@ -12,17 +12,17 @@
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Merry Christmas &amp; happy 2027! · Vesel Božič in srečno 2027!" />
 <meta property="og:description" content="A snow globe with a greeting for you. · Snežna krogla z voščilom zate." />
-<meta property="og:image" content="https://victorious-rock-0240bfb03.8.azurestaticapps.net/preview.gif" />
+<meta property="og:image" content="https://xmas.mihajakovac.com/preview.gif" />
 <meta property="og:image:type" content="image/gif" />
-<meta property="og:image:width" content="600" />
-<meta property="og:image:height" content="315" />
+<meta property="og:image:width" content="800" />
+<meta property="og:image:height" content="420" />
 <meta property="og:image:alt" content="A snow globe with a Christmas village turning through a full day" />
-<meta property="og:image" content="https://victorious-rock-0240bfb03.8.azurestaticapps.net/preview.jpg" />
+<meta property="og:image" content="https://xmas.mihajakovac.com/preview.jpg" />
 <meta property="og:image:type" content="image/jpeg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:image" content="https://victorious-rock-0240bfb03.8.azurestaticapps.net/preview.jpg" />
+<meta name="twitter:image" content="https://xmas.mihajakovac.com/preview.jpg" />
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1026; }
   #hint {
@@ -30,73 +30,91 @@
     color: #cfe3ff; font-family: Georgia, serif; font-size: 14px; opacity: .7;
     pointer-events: none; text-shadow: 0 0 8px #000; white-space: nowrap;
   }
-  #shakeBtn {
-    position: fixed; top: 16px; left: 16px; z-index: 10;
-    padding: 10px 20px; font-family: Georgia, serif; font-size: 15px;
-    color: #0b1026; background: linear-gradient(#ffffff, #cfe3ff);
-    border: none; border-radius: 24px; cursor: pointer;
-    box-shadow: 0 2px 14px rgba(160, 200, 255, .4);
-    transition: transform .1s;
+  /* controls: dark glass, a hairline of gold, and every icon drawn in the same gold */
+  :root { --gold: #e6bf55; --cream: #ffe9b0; --line: rgba(230, 191, 85, .38); --glass: rgba(10, 16, 38, .78); }
+  .icon {
+    width: 18px; height: 18px; flex: none; display: block; fill: none; stroke: var(--gold);
+    stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
   }
-  #shakeBtn:hover { background: linear-gradient(#ffffff, #e6f0ff); }
-  #shakeBtn:active { transform: scale(.94); }
-  #viewBtn {
-    position: fixed; top: 66px; left: 16px; z-index: 10;
-    padding: 7px 16px; font-family: Georgia, serif; font-size: 13px;
-    color: #ffe9b0; background: rgba(10, 16, 38, 0.72);
-    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 20px; cursor: pointer;
-    opacity: 0; pointer-events: none; transition: opacity .4s, transform .1s;
+  .icon .solid { fill: var(--gold); }
+  .panel, .btn {
+    box-sizing: border-box; height: 42px; display: flex; align-items: center;
+    color: var(--cream); font-family: Georgia, serif; font-size: 14px;
+    background: var(--glass); border: 1px solid var(--line); border-radius: 21px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 233, 176, .1);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
-  #viewBtn.show { opacity: 1; pointer-events: auto; }
-  #viewBtn:hover { background: rgba(212, 175, 55, 0.18); }
-  #viewBtn:active { transform: scale(.94); }
-  #timeUI {
-    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-    display: flex; align-items: center; gap: 10px; z-index: 10;
-    background: rgba(10, 16, 38, 0.72); border: 1px solid rgba(212, 175, 55, 0.35);
-    padding: 8px 16px; border-radius: 24px; color: #ffe9b0;
-    font-family: Georgia, serif; font-size: 14px;
+  .panel { position: fixed; z-index: 10; }
+  .btn {
+    gap: 9px; padding: 0 17px 0 14px; white-space: nowrap; cursor: pointer;
+    transition: background .2s, border-color .2s, opacity .4s, transform .1s;
   }
-  #timeLabel { min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
-  #timeSlider { width: 220px; accent-color: #d4af37; cursor: pointer; }
-  #timePlay {
-    background: none; border: 1px solid rgba(212, 175, 55, 0.5); color: #ffe9b0;
-    border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 13px;
+  .btn:hover { background: rgba(48, 44, 50, .88); border-color: var(--gold); }
+  .btn:active { transform: scale(.95); }
+  .btn:focus-visible, #langUI button:focus-visible, #timeSlider:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
   }
-  #timePlay:hover { background: rgba(212, 175, 55, 0.15); }
-  #langUI {
-    position: fixed; top: 16px; right: 16px; z-index: 10; display: flex; overflow: hidden;
-    background: rgba(10, 16, 38, 0.72); border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 20px;
+  .panel .btn { height: 32px; font-size: 13px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .panel .btn:hover { background: rgba(230, 191, 85, .16); }
+  .panel .icon { width: 16px; height: 16px; }
+
+  #shakeBtn { position: fixed; top: 16px; left: 16px; z-index: 10; }
+  #shakeBtn .icon { transition: transform .6s; }
+  #shakeBtn:hover .icon { transform: rotate(60deg); }
+  #viewBtn { position: fixed; top: 66px; left: 16px; z-index: 10; opacity: 0; pointer-events: none; visibility: hidden; }
+  #viewBtn.show { opacity: 1; pointer-events: auto; visibility: visible; }
+
+  #timeUI { top: 16px; left: 50%; transform: translateX(-50%); gap: 11px; padding: 0 5px 0 15px; }
+  #timeLabel { min-width: 42px; font-variant-numeric: tabular-nums lining-nums; }
+  #timeUI:not(.day) .sun, #timeUI.day .moon { display: none; }
+  #timeSlider {
+    -webkit-appearance: none; appearance: none; width: 210px; height: 20px; margin: 0;
+    background: none; border-radius: 10px; cursor: pointer;
   }
+  /* the track brightens toward noon */
+  #timeSlider::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(230, 191, 85, .22) 20%, var(--gold) 50%, rgba(230, 191, 85, .22) 80%);
+  }
+  #timeSlider::-moz-range-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(230, 191, 85, .22) 20%, var(--gold) 50%, rgba(230, 191, 85, .22) 80%);
+  }
+  #timeSlider::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+    background: var(--gold); border: 3px solid #141a33; box-shadow: 0 0 0 1px var(--gold);
+  }
+  #timeSlider::-moz-range-thumb {
+    box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%;
+    background: var(--gold); border: 3px solid #141a33; box-shadow: 0 0 0 1px var(--gold);
+  }
+  #timePlay { width: 32px; padding: 0; justify-content: center; }
+  #timePlay:not(.paused) .play, #timePlay.paused .pause { display: none; }
+
+  #langUI { top: 16px; right: 16px; gap: 2px; padding: 0 4px; }
   #langUI button {
-    padding: 9px 14px; border: none; background: none; color: #ffe9b0; cursor: pointer;
-    font-family: Georgia, serif; font-size: 13px;
+    height: 32px; padding: 0 13px; border: none; border-radius: 16px; background: none; cursor: pointer;
+    color: var(--cream); font-family: Georgia, serif; font-size: 13px; transition: background .2s;
   }
-  #langUI button:hover { background: rgba(212, 175, 55, 0.18); }
-  #langUI button[aria-pressed="true"] { background: #d4af37; color: #0b1026; }
+  #langUI button:hover { background: rgba(230, 191, 85, .16); }
+  #langUI button[aria-pressed="true"] { background: var(--gold); color: #0b1026; }
+
   #msgUI {
-    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%); z-index: 10;
-    box-sizing: border-box; width: min(560px, calc(100vw - 24px));
-    display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 16px;
-    background: rgba(10, 16, 38, 0.72); border: 1px solid rgba(212, 175, 55, 0.35); border-radius: 24px;
+    bottom: 42px; left: 50%; transform: translateX(-50%); gap: 8px; height: 46px; border-radius: 23px;
+    width: min(580px, calc(100vw - 24px)); padding: 0 7px 0 16px; transition: border-color .2s;
   }
+  #msgUI:focus-within { border-color: var(--gold); }
   #msgInput {
-    flex: 1; min-width: 0; background: none; border: none; outline: none;
-    color: #ffe9b0; font-family: Georgia, serif; font-size: 16px;
+    flex: 1; min-width: 0; padding: 0; background: none; border: none; outline: none;
+    color: var(--cream); font-family: Georgia, serif; font-size: 16px; text-overflow: ellipsis;
   }
-  #msgInput::placeholder { color: #ffe9b0; opacity: .6; }
-  #msgUI:focus-within { border-color: #d4af37; }
-  #msgUI button {
-    padding: 7px 12px; white-space: nowrap; color: #ffe9b0; background: none; cursor: pointer;
-    border: 1px solid rgba(212, 175, 55, 0.5); border-radius: 18px;
-    font-family: Georgia, serif; font-size: 13px;
-  }
-  #msgUI button:hover { background: rgba(212, 175, 55, 0.18); }
+  #msgInput::placeholder { color: var(--cream); opacity: .6; }
+  #copyBtn:not(.done) .check, #copyBtn.done .link { display: none; }
   #credit {
     position: fixed; bottom: 14px; right: 16px; z-index: 10; white-space: nowrap;
     color: #cfe3ff; font-family: Georgia, serif; font-size: 12px; text-shadow: 0 0 8px #000;
   }
-  #credit a { color: #ffe9b0; }
+  #credit a { color: var(--cream); }
   #credit a:hover { color: #ffffff; }
   @media (max-width: 1360px) { /* no room beside the hint: the credit gets the bottom line to itself */
     #credit { bottom: 8px; }
@@ -105,8 +123,9 @@
   }
   @media (max-width: 760px) { /* the time slider drops below the buttons */
     #timeUI { top: 112px; }
-    #msgUI { flex-wrap: wrap; justify-content: flex-end; padding: 10px; }
-    #msgInput { flex-basis: 100%; padding: 0 6px; }
+    /* icons only beside the message, so the text gets the room */
+    #msgUI .btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
+    #msgUI .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #hint { white-space: normal; width: 92vw; text-align: center; font-size: 11px; bottom: 28px; }
     #msgUI { bottom: 62px; }
   }
@@ -121,22 +140,23 @@
 </script>
 </head>
 <body>
-<button id="shakeBtn">❄️ Shake the globe</button>
-<button id="viewBtn" title="zoom back out to the whole globe">🔭 Whole globe</button>
-<div id="timeUI">
+<button type="button" id="shakeBtn" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500v19M3.800 7.250l16.400 9.500M3.800 16.750l16.400-9.500M9.500 4.300 12 6.800l2.500-2.500M9.500 19.700l2.500-2.500 2.500 2.500M4.100 10.700l3.400-.9-.9-3.400M19.900 13.300l-3.400.9.9 3.400M4.100 13.300l3.400.9-.9 3.400M19.900 10.700l-3.400-.9.9-3.400"/></svg><span>Shake the globe</span></button>
+<button type="button" id="viewBtn" class="btn" title="zoom back out to the whole globe"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.200 16.600a8 8 0 1 1 9.600 0M6.500 16.600h11l1.700 4.900H4.800zM12 5.800l3.200 6.200H8.800zM12 12v2"/></svg><span>Whole globe</span></button>
+<div id="timeUI" class="panel">
+  <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.300 8.300 0 0 1 9.800 4a8.300 8.300 0 1 0 10.200 10.200z"/></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.300M12 19.200v2.300M2.500 12h2.300M19.200 12h2.300M5.300 5.300l1.600 1.600M17.100 17.100l1.600 1.600M5.300 18.700l1.600-1.600M17.100 6.900l1.600-1.600"/></svg>
   <span id="timeLabel">18:30</span>
   <input type="range" id="timeSlider" min="0" max="24" step="0.02" value="18.5" />
-  <button id="timePlay" title="play/pause time-lapse">⏸</button>
+  <button type="button" id="timePlay" class="btn" title="play/pause time-lapse"><svg class="icon pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke-width="2.600"/></svg><svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M8.500 6v12l9.500-6z"/></svg></button>
 </div>
-<div id="langUI" role="group" aria-label="Banner language">
+<div id="langUI" class="panel" role="group" aria-label="Language">
   <button type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
   <button type="button" data-lang="sl" aria-pressed="false" title="Slovenščina">SL</button>
 </div>
-<div id="msgUI">
+<div id="msgUI" class="panel">
   <input type="text" id="msgInput" maxlength="140" autocomplete="off"
     aria-label="Message on the back of the banner" placeholder="Message for the back of the banner…" />
-  <button type="button" id="turnBtn" title="turn the globe to the other side of the banner">🔄 Turn</button>
-  <button type="button" id="copyBtn" title="copy a link to the globe with this message">🔗 Copy link</button>
+  <button type="button" id="turnBtn" class="btn" title="turn the globe to the other side of the banner"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3.500v4.300h-4.300"/></svg><span>Turn</span></button>
+  <button type="button" id="copyBtn" class="btn" title="copy a link to the globe with this message"><svg class="icon link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1.200 1.200M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200"/></svg><svg class="icon check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.700 4.700L19.500 7"/></svg><span>Copy link</span></button>
 </div>
 <div id="hint">drag to orbit &nbsp;•&nbsp; scroll to zoom in where you point &nbsp;•&nbsp; double-click to fly closer &nbsp;•&nbsp; right-drag to pan</div>
 <div id="credit"><span id="creditBy">Created by</span> Miha Jakovac (<a href="mailto:miha@mjc.si">miha@mjc.si</a>) ·
@@ -2406,17 +2426,17 @@ const banner = new THREE.Group();
   const MSG_MAX = 140;
   // everything on the page around the globe: [selector, property or attribute, English, Slovenian]
   const UI_TEXT = [
-    ['#shakeBtn', 'textContent', '❄️ Shake the globe', '❄️ Stresi kroglo'],
-    ['#viewBtn', 'textContent', '🔭 Whole globe', '🔭 Cela krogla'],
+    ['#shakeBtn span', 'textContent', 'Shake the globe', 'Stresi kroglo'],
+    ['#viewBtn span', 'textContent', 'Whole globe', 'Cela krogla'],
     ['#viewBtn', 'title', 'zoom back out to the whole globe', 'nazaj na pogled cele krogle'],
     ['#timeSlider', 'aria-label', 'Time of day', 'Ura dneva'],
     ['#timePlay', 'title', 'play/pause time-lapse', 'predvajaj/ustavi potek dneva'],
     ['#langUI', 'aria-label', 'Language', 'Jezik'],
     ['#msgInput', 'placeholder', 'Message for the back of the banner…', 'Sporočilo za hrbtno stran napisa…'],
     ['#msgInput', 'aria-label', 'Message on the back of the banner', 'Sporočilo na hrbtni strani napisa'],
-    ['#turnBtn', 'textContent', '🔄 Turn', '🔄 Obrni'],
+    ['#turnBtn span', 'textContent', 'Turn', 'Obrni'],
     ['#turnBtn', 'title', 'turn the globe to the other side of the banner', 'obrni kroglo na drugo stran napisa'],
-    ['#copyBtn', 'textContent', '🔗 Copy link', '🔗 Kopiraj povezavo'],
+    ['#copyBtn span', 'textContent', 'Copy link', 'Kopiraj povezavo'],
     ['#copyBtn', 'title', 'copy a link to the globe with this message', 'kopiraj povezavo do krogle s tem sporočilom'],
     ['#creditBy', 'textContent', 'Created by', 'Izdelava:'],
     ['#hint', 'textContent',
@@ -2424,7 +2444,7 @@ const banner = new THREE.Group();
       'povleci za vrtenje \u00a0•\u00a0 kolešček za približanje \u00a0•\u00a0 dvojni klik za bližji pogled \u00a0•\u00a0 desni gumb in povleci za premik']
   ];
   const TITLE = { en: 'Glass Snow Globe — Christmas Village', sl: 'Snežna krogla — božična vas' };
-  const COPIED = { en: '✓ Copied', sl: '✓ Kopirano' };
+  const COPIED = { en: 'Copied', sl: 'Kopirano' };
   const COPY_PROMPT = { en: 'Copy this link:', sl: 'Kopiraj to povezavo:' };
   const msgInput = document.getElementById('msgInput');
   const langBtns = [...document.querySelectorAll('#langUI button')];
@@ -2444,6 +2464,7 @@ const banner = new THREE.Group();
   let copyTimer;
   const updatePage = () => {
     clearTimeout(copyTimer); // a "Copied" note still showing gives way to the new label
+    document.getElementById('copyBtn').classList.remove('done');
     document.documentElement.lang = lang;
     document.title = TITLE[lang];
     for (const [sel, prop, en, sl] of UI_TEXT) {
@@ -2475,7 +2496,8 @@ const banner = new THREE.Group();
   copyBtn.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(messageUrl());
-      copyBtn.textContent = COPIED[lang];
+      copyBtn.classList.add('done'); // a tick instead of the link icon
+      copyBtn.querySelector('span').textContent = COPIED[lang];
       clearTimeout(copyTimer);
       copyTimer = setTimeout(updatePage, 1600);
     } catch {
@@ -3053,9 +3075,11 @@ const timePlayBtn = document.getElementById('timePlay');
 timeSlider.addEventListener('input', () => { timeOfDay = parseFloat(timeSlider.value); });
 timePlayBtn.addEventListener('click', () => {
   timeLapse = !timeLapse;
-  timePlayBtn.textContent = timeLapse ? '⏸' : '▶';
+  timePlayBtn.classList.toggle('paused', !timeLapse);
 });
+const timeUI = document.getElementById('timeUI');
 function updateTimeUI() {
+  timeUI.classList.toggle('day', timeOfDay >= 6 && timeOfDay < 18); // sun or moon beside the clock
   timeSlider.value = timeOfDay;
   const h = Math.floor(timeOfDay) % 24;
   const m = Math.floor((timeOfDay - Math.floor(timeOfDay)) * 60);

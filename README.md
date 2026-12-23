@@ -2,7 +2,7 @@
 
 An interactive 3D snow globe with a Christmas village, a greeting in English or Slovenian, and room for your own message. It is a single web page built with [Three.js](https://threejs.org/).
 
-**Live:** https://victorious-rock-0240bfb03.8.azurestaticapps.net
+**Live:** https://xmas.mihajakovac.com
 
 ![The snow globe turning through a full day](preview.gif)
 
@@ -14,7 +14,7 @@ An interactive 3D snow globe with a Christmas village, a greeting in English or 
 The message appears on the back of the banner; **Turn** swings the view round to it. You can also write the link by hand:
 
 ```
-https://victorious-rock-0240bfb03.8.azurestaticapps.net/?message=Happy%20holidays!
+https://xmas.mihajakovac.com/?message=Happy%20holidays!
 ```
 
 Messages can be up to 140 characters. Without one, the greeting is on both sides. The message is part of the link, so anyone who has the link can read it.
@@ -28,7 +28,7 @@ Messages can be up to 140 characters. Without one, the greeting is on both sides
 | Double-click | Fly closer |
 | Right-drag | Pan |
 | Shake the globe | Stir up the snow |
-| Time slider, ⏸ | Set the time of day, or pause it |
+| Time slider, pause button | Set the time of day, or pause it |
 | EN / SL | Switch the language of the page and the greeting |
 
 The page starts in Slovenian if that is the browser's language, otherwise in English.
